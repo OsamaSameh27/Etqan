@@ -2,17 +2,12 @@
   <div class="container">
     <header class="courses-section__header text-center mx-auto mb-4 mb-lg-5">
       <h2 id="courses-heading" class="courses-section__title fw-bold mb-3" data-aos="fade-up">
-        {{ showingLatestCourses ? 'أحدث الكورسات' : 'الكورسات الأكثر طلبًا' }}
+        أحدث الكورسات
       </h2>
       <p class="courses-section__subtitle mb-0" data-aos="fade-up" data-aos-delay="100">
-        {{
-          showingLatestCourses
-            ? 'اكتشف أحدث الكورسات التي أضافها مدرسونا.'
-            : 'الكورسات التي اختارها الطلاب أكثر، مرتبة حسب طلبات الاشتراك.'
-        }}
+        شوف أحدث كورسات سنتر إتقان واختار المجموعة اللي تناسب مواعيدك.
       </p>
     </header>
-
     @if (isLoading) {
       <div class="courses-section__empty" role="status">
         <span class="spinner-border text-primary" aria-hidden="true"></span>
@@ -23,63 +18,58 @@
         <i class="fa-solid fa-cloud-arrow-down"></i>
         <strong>تعذر تحميل الكورسات</strong>
         <p>تأكد من اتصالك بالإنترنت وحاول مرة أخرى.</p>
-        <button type="button" class="btn courses-section__cta mt-2" (click)="loadCourses()">
+        <button type="button" class="btn landing-section-cta mt-2" (click)="loadCourses()">
           إعادة المحاولة
         </button>
       </div>
     } @else if (courses.length) {
       <div class="row g-4 g-lg-5">
-      @for (course of courses; track course.id) {
-        <div class="col-12 col-md-6 col-lg-4 d-flex" data-aos="zoom-in-up" data-aos-delay="0">
-          <article class="courses-section__card w-100">
-            <span class="courses-section__card-orbit" aria-hidden="true"></span>
-            <div class="courses-section__card-head">
-              <span class="courses-section__subject-icon" aria-hidden="true">
-                <i class="fa-solid fa-book-open"></i>
-              </span>
-              <span class="courses-section__subject">{{ course.subject }}</span>
-              @if (!showingLatestCourses) {
-                <span class="courses-section__demand">
-                  <i class="fa-solid fa-arrow-trend-up"></i>
-                  {{ course.requestCount }} طلب
+        @for (course of courses; track course.id) {
+          <div class="col-12 col-md-6 col-lg-4 d-flex" data-aos="zoom-in-up" data-aos-delay="0">
+            <article class="courses-section__card w-100">
+              <span class="courses-section__card-orbit" aria-hidden="true"></span>
+              <div class="courses-section__card-head">
+                <span class="courses-section__subject-icon" aria-hidden="true">
+                  <i class="fa-solid fa-book-open"></i>
                 </span>
-              }
-            </div>
-
-            <div class="courses-section__content">
-              <span class="courses-section__grade">{{ course.grade }}</span>
-
-              <h3 class="courses-section__course-title">
-                {{ course.title }}
-              </h3>
-
-              <p class="courses-section__description">{{ course.description }}</p>
-
-              <div class="courses-section__teacher">
-                <span class="courses-section__teacher-icon">
-                  <i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>
-                </span>
-                <div>
-                  <small>مدرس الكورس</small>
-                  <strong>{{ teacherNames[course.teacherId] || 'مدرس الدورة' }}</strong>
-                </div>
+                <span class="courses-section__subject">{{ course.subject }}</span>
+           
               </div>
 
-              <footer class="courses-section__card-footer">
-                <div class="courses-section__price">
-                  <small>سعر الكورس</small>
-                  <strong>{{ course.price }} <span>جنيه</span></strong>
+              <div class="courses-section__content">
+                <span class="courses-section__grade">{{ course.grade }}</span>
+
+                <h3 class="courses-section__course-title">
+                  {{ course.title }}
+                </h3>
+
+                <p class="courses-section__description">{{ course.description }}</p>
+
+                <div class="courses-section__teacher">
+                  <span class="courses-section__teacher-icon">
+                    <i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>
+                  </span>
+                  <div>
+                    <small>مدرس الكورس</small>
+                    <strong>{{ teacherNames[course.teacherId] || 'مدرس الدورة' }}</strong>
+                  </div>
                 </div>
 
-                <a [routerLink]="['/course-details', course.id]" class="courses-section__details">
-                  التفاصيل
-                  <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-                </a>
-              </footer>
-            </div>
-          </article>
-        </div>
-      }
+                <footer class="courses-section__card-footer">
+                  <div class="courses-section__price">
+                    <small>سعر الكورس</small>
+                    <strong>{{ course.price }} <span>جنيه</span></strong>
+                  </div>
+
+                  <a [routerLink]="['/course-details', course.id]" class="courses-section__details">
+                    التفاصيل
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                  </a>
+                </footer>
+              </div>
+            </article>
+          </div>
+        }
       </div>
     } @else {
       <div class="courses-section__empty">
@@ -91,7 +81,7 @@
 
     @if (!isLoading && !loadError && courses.length) {
       <div class="courses-section__footer text-center mt-4 mt-lg-5">
-        <a routerLink="/all-courses" class="btn btn-primary-custom courses-section__cta px-4 py-2">
+        <a routerLink="/all-courses" class="btn btn-primary-custom landing-section-cta">
           عرض جميع الكورسات
         </a>
       </div>

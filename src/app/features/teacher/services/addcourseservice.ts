@@ -1,5 +1,17 @@
 import { Service } from '@angular/core';
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, updateDoc, where } from 'firebase/firestore';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
 import { db } from '../../../core/firebase';
 import { Course } from '../../../core/models/course.model';
 import { EnrollmentRequest } from '../../../core/models/enrollment-request.model';
@@ -34,6 +46,10 @@ export class AddcourseService {
 
   async getAllCourses() {
     return await getDocs(this.courseCollection);
+  }
+
+  getLatestCourses() {
+    return getDocs(query(this.courseCollection, orderBy('createdAt', 'desc'), limit (5)));
   }
 
   async syncRequestCounts(requests: EnrollmentRequest[]) {

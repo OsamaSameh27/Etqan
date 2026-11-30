@@ -1,5 +1,21 @@
 @use 'variables' as *;
 
+.btn.landing-section-cta {
+  padding: .8rem 2rem;
+  color: #fff;
+  font-weight: 800;
+  background: $primary;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba($primary, .2);
+
+  &:hover {
+    color: #fff;
+    background: $primary-dark;
+    transform: translateY(-2px);
+  }
+}
+
 .btn-primary-custom {
   background: $primary;
   color: white;

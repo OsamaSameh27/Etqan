@@ -15,7 +15,6 @@ export class Courses {
   private authService = inject(AuthServices);
 
   courses: Course[] = [];
-  showingLatestCourses = false;
   isLoading = true;
   loadError = false;
 
@@ -31,23 +30,12 @@ export class Courses {
     this.loadError = false;
 
     try {
-      const snapshot = await this.coursesServices.getAllCourses();
+      const snapshot = await this.coursesServices.getLatestCourses();
 
-      const allCourses = snapshot.docs.map((doc) => ({
-        id: doc.id,
+      this.courses = snapshot.docs.map((doc) => ({
         ...(doc.data() as Course),
+        id: doc.id,
       }));
-
-      const popularCourses = allCourses
-        .filter((course) => (course.requestCount ?? 0) > 0)
-        .sort((first, second) => (second.requestCount ?? 0) - (first.requestCount ?? 0));
-
-      this.showingLatestCourses = popularCourses.length === 0;
-      this.courses = this.showingLatestCourses
-        ? allCourses
-            .sort((first, second) => second.createdAt.toMillis() - first.createdAt.toMillis())
-            .slice(0, 5)
-        : popularCourses.slice(0, 6);
 
       const teacherIds = [
         ...new Set(

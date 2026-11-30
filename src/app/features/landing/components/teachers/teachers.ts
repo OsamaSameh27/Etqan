@@ -1,6 +1,7 @@
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, input, signal } from '@angular/core';
 import { TeachersService } from '../../../teacher/services/teachers-service';
 import { RouterLink } from '@angular/router';
+import { PublicTeacherProfile } from '../../../../core/models/public-teacher-profile.model';
 
 @Component({
   selector: 'app-teachers',
@@ -11,7 +12,8 @@ import { RouterLink } from '@angular/router';
 export class Teachers {
   private teachersService = inject(TeachersService);
   private cdr = inject(ChangeDetectorRef);
-  teachers = this.teachersService.teachers;
+  readonly showAll = input(false);
+  readonly teachers = signal<PublicTeacherProfile[]>([]);
   isLoading = true;
   loadError = false;
 
@@ -24,7 +26,21 @@ export class Teachers {
     this.loadError = false;
 
     try {
-      await this.teachersService.getTeachers();
+      const teachers = await this.teachersService.getTeachers();
+
+      if (this.showAll()) {
+        this.teachers.set(teachers.sort((a, b) => a.name.localeCompare(b.name, 'ar')));
+      } else {
+        const available = [...teachers];
+        const selected: PublicTeacherProfile[] = [];
+
+        while (selected.length < 5 && available.length > 0) {
+          const index = Math.floor(Math.random() * available.length);
+          selected.push(...available.splice(index, 1));
+        }
+
+        this.teachers.set(selected);
+      }
     } catch (error) {
       console.error('Error loading landing teachers:', error);
       this.loadError = true;

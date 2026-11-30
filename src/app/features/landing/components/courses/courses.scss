@@ -102,18 +102,6 @@
     &:hover { color: #fff; background: $primary; transform: translateX(-2px); }
   }
 
-  &__cta {
-    padding: .8rem 2rem !important;
-    color: #fff;
-    font-weight: 800;
-    background: $primary;
-    border: 0;
-    border-radius: 999px;
-    box-shadow: 0 8px 20px rgba($primary, .2);
-
-    &:hover { color: #fff; background: $primary-dark; transform: translateY(-2px); }
-  }
-
   &__empty { min-height: 220px; display: flex; justify-content: center; align-items: center; flex-direction: column; gap: .55rem; padding: 2rem; text-align: center; background: #fff; border: 1px dashed $border-color; border-radius: $radius-lg; }
   &__empty > i { color: $primary; font-size: 1.7rem; }
   &__empty strong { font-size: .95rem; }

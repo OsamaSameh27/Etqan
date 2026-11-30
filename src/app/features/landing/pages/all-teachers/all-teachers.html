@@ -1,0 +1,164 @@
+<main class="catalog-page" dir="rtl">
+  <section class="catalog-intro" aria-labelledby="catalog-title">
+    <div class="container">
+      <a routerLink="/" fragment="teachers" class="catalog-intro__back">
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        العودة للرئيسية
+      </a>
+
+      <div class="catalog-intro__content">
+        <div>
+          <span class="catalog-intro__eyebrow">سنتر إتقان</span>
+          <h1 id="catalog-title">كل المدرسين</h1>
+          <p>دور على مدرس بالاسم أو المادة، وشوف الكورسات المتاحة لصفك الدراسي.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="catalog-content" aria-label="قائمة المدرسين">
+    <div class="container">
+      <div class="catalog-tools">
+        <div class="catalog-tools__top">
+          <label class="search-field">
+            <span class="visually-hidden">ابحث باسم المدرس أو المادة</span>
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input
+              #searchBox
+              type="search"
+              placeholder="ابحث باسم المدرس أو المادة..."
+              autocomplete="off"
+              [value]="searchTerm()"
+              (input)="searchTerm.set(searchBox.value)"
+            />
+          </label>
+
+          <label class="grade-field">
+            <span class="visually-hidden">الصف الدراسي</span>
+            <select #gradeBox [value]="selectedGrade()" (change)="selectedGrade.set(gradeBox.value)">
+              <option value="">كل الصفوف</option>
+              @for (grade of grades(); track grade) {
+                <option [value]="grade">{{ grade }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="catalog-tools__subjects" aria-label="تصفية حسب المادة">
+          <span class="catalog-tools__label">المادة</span>
+          <div class="subject-chips">
+            <button
+              type="button"
+              class="subject-chip"
+              [class.subject-chip--active]="!selectedSubject()"
+              [attr.aria-pressed]="!selectedSubject()"
+              (click)="selectedSubject.set('')"
+            >
+              الكل
+            </button>
+
+            @for (subject of subjects(); track subject) {
+              <button
+                type="button"
+                class="subject-chip"
+                [class.subject-chip--active]="selectedSubject() === subject"
+                [attr.aria-pressed]="selectedSubject() === subject"
+                (click)="selectedSubject.set(subject)"
+              >
+                {{ subject }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      @if (isLoading()) {
+        <div class="catalog-status catalog-status--loading" role="status" aria-live="polite">
+          <span class="catalog-loader" aria-hidden="true"></span>
+          <strong>جاري تحميل المدرسين...</strong>
+        </div>
+      } @else if (loadError()) {
+        <div class="catalog-status" role="alert">
+          <span class="catalog-status__icon catalog-status__icon--error">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+          </span>
+          <strong>تعذر تحميل المدرسين.</strong>
+          <button type="button" class="catalog-status__action" (click)="loadTeachers()">
+            حاول مرة أخرى
+          </button>
+        </div>
+      } @else {
+        <div class="catalog-results">
+          <p class="catalog-results__count" aria-live="polite">
+            <strong>{{ results().length }}</strong>
+            {{ results().length === 1 ? 'مدرس مطابق' : 'مدرسين مطابقين' }}
+          </p>
+          @if (hasFilters()) {
+            <button type="button" class="catalog-results__clear" (click)="clearFilters()">
+              <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+              مسح الفلاتر
+            </button>
+          }
+        </div>
+
+        @if (results().length) {
+          <div class="catalog-grid">
+            @for (teacher of results(); track teacher.id) {
+              <article class="teacher-card">
+                <div class="teacher-card__intro">
+                  @if (teacher.image) {
+                    <img [src]="teacher.image" alt="" width="64" height="64" loading="lazy" />
+                  } @else {
+                    <span class="teacher-card__avatar" aria-hidden="true">
+                      <i class="fa-solid fa-chalkboard-user"></i>
+                    </span>
+                  }
+
+                  <div>
+                    <h2>{{ teacher.name }}</h2>
+                    @if (teacher.subject) {
+                      <p>{{ teacher.subject }}</p>
+                    }
+                  </div>
+                </div>
+
+                @if (teacher.experienceYears) {
+                  <p class="teacher-card__experience">{{ teacher.experienceYears }} سنوات خبرة</p>
+                }
+
+                <div class="teacher-card__grades">
+                  @for (grade of teacher.grades ?? []; track $index) {
+                    <span>{{ grade }}</span>
+                  }
+                </div>
+
+                <a
+                  class="teacher-card__link"
+                  routerLink="/all-courses"
+                  [queryParams]="{ teacher: teacher.id }"
+                >
+                  عرض كورسات المدرس <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                </a>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="catalog-status">
+            <span class="catalog-status__icon">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            </span>
+            <strong>
+              {{ hasFilters() ? 'ملقيناش مدرسين بنفس الاختيارات' : 'لا يوجد مدرسون للعرض حاليًا' }}
+            </strong>
+            @if (hasFilters()) {
+              <span>جرّب تغيّر كلمة البحث أو اختار مادة وصف مختلفين.</span>
+              <button type="button" class="catalog-status__action" (click)="clearFilters()">
+                عرض كل المدرسين
+              </button>
+            }
+          </div>
+        }
+      }
+    </div>
+  </section>
+</main>

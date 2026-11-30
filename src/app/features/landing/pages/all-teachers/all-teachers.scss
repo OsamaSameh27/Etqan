@@ -1,0 +1,58 @@
+@use './../../../../../styles/variables.scss' as *;
+@use '../catalog-layout';
+
+.teacher-card {
+  background: #fff;
+  border: 1px solid $border-color;
+  border-radius: $radius-lg;
+  display: flex;
+  flex-direction: column;
+  gap: .85rem;
+  padding: 1.15rem;
+  box-shadow: 0 10px 24px rgba($primary-dark, .07);
+
+  &__intro {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+
+    img { border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    h2 { margin: 0 0 .25rem; font-size: 1.15rem; font-weight: 800; }
+    p { margin: 0; color: $primary-dark; }
+  }
+
+  &__avatar {
+    display: grid;
+    place-items: center;
+    flex: 0 0 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: $background;
+    color: $primary;
+  }
+
+  &__experience { margin: 0; color: $text-light; }
+
+  &__grades {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+
+    span { padding: .3rem .65rem; border-radius: 999px; background: $background; font-size: .8rem; }
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    align-self: flex-start;
+    margin-top: auto;
+    padding: .55rem .8rem;
+    color: #fff;
+    background: $primary;
+    border-radius: $radius-sm;
+    text-decoration: none;
+
+    &:hover { color: #fff; background: $primary-dark; }
+  }
+}

@@ -1,4 +1,4 @@
-<main class="courses-catalog" dir="rtl">
+<main class="catalog-page" dir="rtl">
   <section class="catalog-intro" aria-labelledby="catalog-title">
     <div class="container">
       <a routerLink="/" [fragment]="teacherId ? 'teachers' : 'courses'" class="catalog-intro__back">
@@ -9,7 +9,7 @@
       <div class="catalog-intro__content">
         <div>
           <span class="catalog-intro__eyebrow">
-            {{ teacherId ? 'كورسات المدرس' : 'دورات إتقان' }}
+            {{ teacherId ? 'كورسات المدرس' : 'كورسات سنتر إتقان' }}
           </span>
           <h1 id="catalog-title">
             {{ teacherId ? 'كورسات ' + teacherProfileName : 'اختار الكورس اللي يناسب هدفك' }}
@@ -127,7 +127,7 @@
         </div>
 
         @if (filteredCourses.length) {
-          <div class="courses-grid">
+          <div class="catalog-grid">
             @for (course of filteredCourses; track course.id) {
               <article class="course-card">
                 <div class="course-card__top">

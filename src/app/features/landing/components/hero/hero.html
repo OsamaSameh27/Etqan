@@ -11,19 +11,22 @@
 
         <!-- Main Heading -->
         <h1 class="hero-title mb-3 fw-extrabold lh-base">
-          اختار كورسك وانضم إلى <span class="text-gradient">المجموعة المناسبة</span> ليك
+          كورسات <span class="text-gradient">سنتر إتقان</span> للمرحلة الثانوية
         </h1>
         <!-- Description -->
         <p class="hero-desc mb-4 fs-5 mx-auto mx-lg-0">
-          تصفح الكورسات، راجع مواعيد المجموعات، وارفع إيصال التحويل. المدرس يراجع طلبك
-          وتقدر تتابع حالته بسهولة من لوحة التحكم.
+          اتعرّف على مدرسين السنتر، وشوف الكورسات ومواعيد المجموعات. اختار المجموعة اللي تناسبك
+          وتابع طلب اشتراكك من حسابك.
         </p>
         <!-- Buttons -->
         <div
           class="d-flex flex-column flex-sm-row gap-3 mb-5 justify-content-center justify-content-sm-start"
         >
-          <a class="btn btn-primary-custom hero-btn px-4 py-2.5 shadow-sm" routerLink="/all-courses">
-            <span>تصفح جميع الكورسات</span>
+          <a
+            class="btn btn-primary-custom hero-btn px-4 py-2.5 shadow-sm"
+            routerLink="/all-courses"
+          >
+            <span>تصفح كورسات السنتر</span>
             <i class="fa-solid fa-arrow-left ms-2"></i>
           </a>
           @if (!user()) {
@@ -34,7 +37,9 @@
           } @else {
             <a
               class="btn btn-outline-custom hero-btn px-4 py-2.5"
-              [routerLink]="user()?.role === 'teacher' ? '/dashboard/teacher' : '/dashboard/student'"
+              [routerLink]="
+                user()?.role === 'teacher' ? '/dashboard/teacher' : '/dashboard/student'
+              "
             >
               <span>الذهاب إلى لوحة التحكم</span>
               <i class="fa-solid fa-table-columns ms-2"></i>
@@ -78,7 +83,7 @@
           width="1200"
           height="800"
           priority
-          alt="طالب يستخدم منصة إتقان التعليمية"
+          alt="طالب يذاكر على الكمبيوتر"
           class="student-svg img-fluid"
         />
         <!-- Floating Icons -->
