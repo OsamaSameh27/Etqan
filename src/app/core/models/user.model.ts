@@ -5,7 +5,7 @@ export interface User {
   guardianPhone?: string;
   studentGrade?: string;
   studentTrack?: 'علمي' | 'أدبي';
-  role: 'student' | 'teacher';
+  role: 'student' | 'teacher' | 'admin';
   image?: string;
 
   // Teacher data

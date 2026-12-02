@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/Guards/auth-guard-guard';
+import { roleGuard } from './core/Guards/role-guard';
 
 export const routes: Routes = [
   {
@@ -40,6 +42,22 @@ export const routes: Routes = [
         path: 'teacher',
         loadChildren: () =>
           import('./features/teacher/teacher.routes').then((m) => m.teacherRoutes),
+      },
+      {
+        path: 'admin',
+        title: 'لوحة الإدارة | سنتر إتقان',
+        canActivate: [authGuard, roleGuard('admin')],
+        loadComponent: () =>
+          import('./features/admin-overview/admin-overview/admin-overview').then((m) => m.AdminOverview),
+      },
+      {
+        path: 'admin/teacher-requests',
+        title: 'طلبات انضمام المدرسين | سنتر إتقان',
+        canActivate: [authGuard, roleGuard('admin')],
+        loadComponent: () =>
+          import('./features/admin-overview/teacher-requests/teacher-requests').then(
+            (m) => m.TeacherRequests,
+          ),
       },
     ],
   },

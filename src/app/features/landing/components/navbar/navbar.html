@@ -109,12 +109,7 @@
           class="d-flex flex-column flex-lg-row gap-2 mx-auto mx-lg-3 mt-3 mt-lg-0 align-items-center"
         >
           <div class="buttons d-flex flex-column flex-lg-row gap-2 mt-3 mt-lg-0">
-            <a
-              class="btn btn-register"
-              [routerLink]="
-                user()?.role === 'teacher' ? '/dashboard/teacher' : '/dashboard/student'
-              "
-            >
+            <a class="btn btn-register" [routerLink]="['/dashboard', user()?.role ?? 'student']">
               لوحة التحكم
             </a>
           </div>

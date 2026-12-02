@@ -1,0 +1,98 @@
+<main class="application-page" dir="rtl">
+  <section class="application-panel" aria-labelledby="application-title">
+    <header class="application-header">
+      <span>سنتر إتقان</span>
+      <h1 id="application-title">متابعة طلب الانضمام</h1>
+      <p>تابع طلبك من الإرسال لحد قرار الإدارة.</p>
+    </header>
+
+    @let current = state();
+    @if (current !== 'loading' && current !== 'error') {
+      @let step = current === 'missing' ? 1 : current === 'pending' ? 2 : 3;
+      <ol class="application-steps" aria-label="مراحل طلب الانضمام">
+        <li [class.is-complete]="step > 1" [attr.aria-current]="step === 1 ? 'step' : null">
+          <span class="application-step-icon" aria-hidden="true">
+            <i class="fa-solid" [class.fa-check]="step > 1" [class.fa-paper-plane]="step === 1"></i>
+          </span>
+          <strong>إرسال الطلب</strong>
+        </li>
+        <li [class.is-complete]="step > 2" [attr.aria-current]="step === 2 ? 'step' : null">
+          <span class="application-step-icon" aria-hidden="true">
+            <i class="fa-solid" [class.fa-check]="step > 2" [class.fa-clock]="step <= 2"></i>
+          </span>
+          <strong>مراجعة الإدارة</strong>
+        </li>
+        <li [attr.aria-current]="step === 3 ? 'step' : null">
+          <span class="application-step-icon" aria-hidden="true">
+            <i class="fa-solid fa-clipboard-check"></i>
+          </span>
+          <strong>القرار</strong>
+        </li>
+      </ol>
+    }
+
+    <div class="application-status" aria-live="polite">
+      @switch (state()) {
+        @case ('loading') {
+          <p>جاري تحميل حالة الطلب...</p>
+        }
+        @case ('missing') {
+          <p>حساب الدخول موجود، لكن طلب الانضمام لسه ما اتسجلش.</p>
+          <a routerLink="/teacher-application/submit" class="btn btn-primary-custom mb-3">
+            إكمال تقديم الطلب
+          </a>
+        }
+        @case ('pending') {
+          <p class="alert alert-warning">طلبك وصل للسنتر وهو دلوقتي قيد المراجعة.</p>
+        }
+        @case ('approved') {
+          <p class="alert alert-success">تم قبول الطلب. اضغط تحديث الحالة لفتح لوحة المدرس.</p>
+        }
+        @case ('rejected') {
+          <p class="alert alert-danger">تم رفض طلب الانضمام.</p>
+        }
+        @case ('error') {
+          <p class="alert alert-danger">تعذر عرض حالة الطلب. حاول مرة تانية.</p>
+        }
+        @case ('changes_requested') {
+          <p class="alert alert-info">الإدارة طلبت تعديل بعض البيانات.</p>
+          <p>{{ reviewReason() }}</p>
+          <a routerLink="/teacher-application/submit" class="btn btn-primary-custom mb-3">
+            تعديل الطلب
+          </a>
+        }
+
+        @case ('rejected_temporary') {
+          <p class="alert alert-warning">تم رفض الطلب مؤقتًا.</p>
+          <p>{{ reviewReason() }}</p>
+
+          @if (reapplyAt(); as date) {
+            <p>يمكنك تقديم طلب جديد من {{ date.toLocaleString('ar-EG') }}.</p>
+            @if (date.getTime() <= today()) {
+              <a routerLink="/teacher-application/submit" class="btn btn-primary-custom mb-3">
+                تقديم طلب جديد
+              </a>
+            }
+          }
+        }
+
+        @case ('rejected_permanent') {
+          <p class="alert alert-danger">تم رفض الطلب، والتقديم مغلق لهذا الحساب.</p>
+          <p>{{ reviewReason() }}</p>
+        }
+      }
+    </div>
+
+    <div class="application-actions">
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="state() === 'loading'"
+        (click)="loadApplication()"
+      >
+        تحديث الحالة
+      </button>
+      <button type="button" class="btn btn-outline-danger" (click)="logout()">تسجيل الخروج</button>
+    </div>
+  </section>
+</main>

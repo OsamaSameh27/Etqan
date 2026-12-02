@@ -1,0 +1,59 @@
+<main class="admin-hub" dir="rtl">
+  <aside class="admin-rail" aria-label="تنقّل الإدارة">
+    <a routerLink="/dashboard/admin" class="admin-brand">
+      <span class="admin-brand__icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+      <span><strong>سنتر إتقان</strong><small>إدارة المنصة</small></span>
+    </a>
+
+    <nav aria-label="صفحات الإدارة">
+      <a routerLink="/dashboard/admin" class="admin-rail__active" aria-current="page">
+        <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i> نظرة عامة
+      </a>
+      <a routerLink="/dashboard/admin/teacher-requests">
+        <i class="fa-solid fa-user-check" aria-hidden="true"></i> طلبات المدرسين
+      </a>
+      <a routerLink="/">
+        <i class="fa-solid fa-house" aria-hidden="true"></i> الموقع الرئيسي
+      </a>
+    </nav>
+  </aside>
+
+  <div class="admin-workspace">
+    <header class="admin-heading">
+      <div>
+        <h1>لوحة إدارة السنتر</h1>
+        <p>تابع بيانات المنصة وراجع طلبات انضمام المدرسين.</p>
+      </div>
+      <button type="button" class="admin-refresh" [disabled]="loading()" (click)="loadCounts()">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+        {{ loading() ? 'جاري التحديث…' : 'تحديث الأرقام' }}
+      </button>
+    </header>
+
+    <section aria-labelledby="platform-overview-title" [attr.aria-busy]="loading()">
+      <h2 id="platform-overview-title">نظرة عامة</h2>
+      @if (loadError()) {
+        <p class="admin-notice" role="status">تعذر تحميل بعض الأرقام. جرّب تحديثها مرة تانية.</p>
+      }
+      <dl class="metrics-grid">
+        @for (metric of metrics; track metric.label; let index = $index) {
+          <div class="metric-tile">
+            <i class="fa-solid" [class]="metric.icon" aria-hidden="true"></i>
+            <dt>{{ metric.label }}</dt>
+            <dd>{{ counts()[index] ?? '—' }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    <section class="admin-review" aria-labelledby="admin-review-title">
+      <div>
+        <h2 id="admin-review-title">مراجعة المدرسين</h2>
+        <p>راجع بيانات المتقدّمين وسجّل قرار القبول أو الرفض أو طلب التعديل.</p>
+      </div>
+      <a routerLink="/dashboard/admin/teacher-requests" class="btn btn-primary-custom">
+        فتح طلبات الانضمام <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>
+      </a>
+    </section>
+  </div>
+</main>

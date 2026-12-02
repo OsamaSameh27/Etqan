@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthServices } from '../../services/auth.services';
 import { UserService } from '../../../../core/services/user-service';
 import { Alerts } from '../../../../core/utils/alerts';
-import { Breadcrumbs } from "../../../../core/shared/breadcrumbs/breadcrumbs";
+import { Breadcrumbs } from '../../../../core/shared/breadcrumbs/breadcrumbs';
 import { LoadingSpinnerServicess } from '../../../../core/shared/services/loading-spinner';
 
 @Component({
@@ -34,6 +34,7 @@ export class Login {
   });
 
   async login() {
+    if (this.isSubmitting) return;
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
       return;
@@ -43,35 +44,37 @@ export class Login {
     this.loadingService.show();
 
     try {
+      const redirect = await this.authServices.getSignedInRedirect();
+
+      if (redirect) {
+        await this.router.navigateByUrl(redirect, { replaceUrl: true });
+        return;
+      }
+
       const formValue = this.loginForm.getRawValue();
 
       const userCredential = await this.authServices.login(formValue.email, formValue.password);
 
       const user = await this.authServices.getUserData(userCredential.user.uid);
+      
       if (!user) {
-        throw new Error('User not found');
+        await this.router.navigate(['/teacher-application'], { replaceUrl: true });
+        return;
       }
 
       this.userService.user.set(user);
 
-      if (user.role === 'student') {
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-        const enrollmentUrl = returnUrl?.startsWith('/dashboard/student/enroll/')
+      const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+      const enrollmentUrl =
+        user.role === 'student' && returnUrl?.startsWith('/dashboard/student/enroll/')
           ? returnUrl
           : null;
 
-        if (enrollmentUrl) {
-          await this.router.navigateByUrl(enrollmentUrl);
-        } else {
-          await this.router.navigate(['/']);
-        }
-        Alerts.success('مرحبًا', `مرحبًا بك مجددًا ${user.name}`);
-      }
+      await this.router.navigateByUrl(enrollmentUrl ?? `/dashboard/${user.role}`, {
+        replaceUrl: true,
+      });
 
-      if (user.role === 'teacher') {
-        await this.router.navigate(['/']);
-        Alerts.success('مرحبًا', `أستاذ/ ${user.name}، مرحبًا بك مجددًا `);
-      }
+      Alerts.success('مرحبًا', `مرحبًا بك مجددًا ${user.name}`);
     } catch (error: any) {
       switch (error.code) {
         case 'auth/invalid-credential':

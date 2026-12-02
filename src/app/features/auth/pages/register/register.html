@@ -129,11 +129,7 @@
                 >
                   <i class="fa-solid fa-book"></i>
 
-                  <select
-                    id="teacherSubject"
-                    class="form-control"
-                    formControlName="subject"
-                  >
+                  <select id="teacherSubject" class="form-control" formControlName="subject">
                     <option value="" disabled>اختر المادة</option>
                     @for (subject of secondarySubjects; track subject) {
                       <option [value]="subject">{{ subject }}</option>
@@ -189,10 +185,7 @@
                   </label>
                 </div>
 
-                @if (
-                  registerForm.controls.grades.touched &&
-                  registerForm.controls.grades.invalid
-                ) {
+                @if (registerForm.controls.grades.touched && registerForm.controls.grades.invalid) {
                   <p class="error-msg text-danger">
                     <i class="fa-solid fa-circle-exclamation me-1"></i>
                     اختر صفًا دراسيًا واحدًا على الأقل
@@ -532,13 +525,23 @@
             <button
               type="submit"
               class="btn btn-primary-custom w-100 py-2 mt-2"
-              [disabled]="registerForm.invalid || !selectedImage || isSubmitting"
+              [disabled]="
+                registerForm.invalid ||
+                (!selectedImage && !existingApplicationImage) ||
+                isSubmitting
+              "
             >
               @if (isSubmitting) {
                 <i class="fa-solid fa-spinner fa-spin me-2"></i>
                 <span>جاري إنشاء الحساب...</span>
               } @else {
-                <span>إنشاء حساب</span>
+                <span>
+                  {{
+                    registerForm.controls.role.value === 'teacher'
+                      ? 'إرسال طلب الانضمام'
+                      : 'إنشاء حساب'
+                  }}
+                </span>
                 <i class="fa-solid fa-arrow-left ms-2"></i>
               }
             </button>

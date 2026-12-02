@@ -1,0 +1,94 @@
+@use '../../../../../styles/variables.scss' as *;
+
+.application-page {
+  display: grid;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(2rem, 7vw, 5rem) 1rem;
+  background:
+    radial-gradient(circle at 8% 14%, rgba($secondary, .19) 0 5rem, transparent calc(5rem + 1px)),
+    radial-gradient(circle at 17% 31%, rgba($primary, .10) 0 1.8rem, transparent calc(1.8rem + 1px)),
+    radial-gradient(circle at 94% 88%, rgba($secondary, .16) 0 9rem, transparent calc(9rem + 1px)),
+    radial-gradient(circle at 82% 69%, rgba($primary, .09) 0 2.5rem, transparent calc(2.5rem + 1px)),
+    linear-gradient(135deg, $background, #ffedde);
+}
+
+.application-panel {
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid $border-color;
+  border-radius: $radius-xl;
+  background: #fff;
+  box-shadow: $shadow-md;
+}
+
+.application-header {
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  background: linear-gradient(135deg, rgba($secondary, .23), $background 75%);
+
+  span { color: $primary-dark; font-size: .85rem; font-weight: 800; }
+  h1 { margin: .45rem 0; color: $text-dark; font-size: clamp(1.45rem, 4vw, 2.3rem); font-weight: 800; }
+  p { margin: 0; color: $text-light; }
+}
+
+.application-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 1.75rem clamp(.75rem, 4vw, 2.5rem);
+  list-style: none;
+
+  li {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: .65rem;
+    color: $text-light;
+    text-align: center;
+    font-size: clamp(.72rem, 2vw, .95rem);
+  }
+
+  li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 22px;
+    inset-inline-start: calc(50% + 24px);
+    inset-inline-end: calc(-50% + 24px);
+    height: 2px;
+    background: $border-color;
+  }
+
+  li.is-complete:not(:last-child)::after { background: $secondary; }
+  .is-complete, [aria-current='step'] { color: $primary-dark; }
+  .is-complete .application-step-icon { background: rgba($secondary, .22); color: $primary-dark; }
+  [aria-current='step'] .application-step-icon {
+    background: $primary-dark;
+    color: #fff;
+    box-shadow: 0 0 0 4px rgba($secondary, .24);
+  }
+}
+
+.application-step-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #f5f2ee;
+}
+
+.application-status { padding: 1rem clamp(1rem, 4vw, 2.5rem) 0; }
+.application-status .alert { border-radius: $radius-md; }
+
+.application-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  padding: 1rem clamp(1rem, 4vw, 2.5rem) 1.5rem;
+  border-top: 1px solid $border-color;
+}

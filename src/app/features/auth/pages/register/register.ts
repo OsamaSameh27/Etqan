@@ -3,12 +3,15 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 
 import { passwordMatchValidator } from '../../../../core/validators/password-match.validator';
 import { AuthServices } from '../../services/auth.services';
-import { RouterLink, Router } from '@angular/router';
+import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { Alerts } from '../../../../core/utils/alerts';
 import { User } from '../../../../core/models/user.model';
 import { Breadcrumbs } from '../../../../core/shared/breadcrumbs/breadcrumbs';
 import { CloudinaryService } from '../../services/cloudinary.service';
 import { LoadingSpinnerServicess } from '../../../../core/shared/services/loading-spinner';
+import { UserService } from '../../../../core/services/user-service';
+import { auth, db } from '../../../../core/firebase';
+import { collection, doc, getDoc, runTransaction, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
 
 @Component({
   selector: 'app-register',
@@ -17,6 +20,22 @@ import { LoadingSpinnerServicess } from '../../../../core/shared/services/loadin
   styleUrl: './register.scss',
 })
 export class Register {
+  existingApplicationImage = '';
+
+  private canResubmitApplication(data: Record<string, unknown>): boolean {
+    if (data['status'] === 'changes_requested') return true;
+
+    const reviewedAt = data['reviewedAt'];
+    const days = data['reapplyDays'];
+
+    return (
+      data['status'] === 'rejected_temporary' &&
+      reviewedAt instanceof Timestamp &&
+      typeof days === 'number' &&
+      Date.now() >= reviewedAt.toMillis() + days * 86_400_000
+    );
+  }
+
   readonly secondarySubjects = [
     'اللغة العربية',
     'اللغة الإنجليزية',
@@ -79,6 +98,8 @@ export class Register {
   );
 
   selectRole(role: 'student' | 'teacher') {
+    if (this.retryTeacherApplication && role !== 'teacher') return;
+
     this.registerForm.controls.role.setValue(role);
     this.updateRoleValidators(role);
   }
@@ -107,10 +128,7 @@ export class Register {
       bio.clearValidators();
       experienceYears.clearValidators();
       grads.clearValidators();
-      guardianPhone.setValidators([
-        Validators.required,
-        Validators.pattern(/^[0-9]{11}$/),
-      ]);
+      guardianPhone.setValidators([Validators.required, Validators.pattern(/^[0-9]{11}$/)]);
       studentGrade.setValidators(Validators.required);
       this.updateStudentTrackValidators();
     }
@@ -187,14 +205,64 @@ export class Register {
   private router = inject(Router);
   private cloudinaryService = inject(CloudinaryService);
   private loadingService = inject(LoadingSpinnerServicess);
+  private userService = inject(UserService);
+  readonly retryTeacherApplication =
+    inject(ActivatedRoute).snapshot.data['retryTeacherApplication'] === true;
+
+  async ngOnInit(): Promise<void> {
+    if (!this.retryTeacherApplication) return;
+
+    this.selectRole('teacher');
+
+    const controls = this.registerForm.controls;
+    controls.email.setValue(auth.currentUser?.email ?? '');
+    controls.email.disable();
+    controls.password.disable();
+    controls.confirmPassword.disable();
+
+    const account = auth.currentUser;
+    if (!account) return;
+
+    try {
+      const snapshot = await getDoc(doc(db, 'teacherJoinRequests', account.uid));
+      const previous = snapshot.data();
+
+      if (!previous) return;
+
+      if (!this.canResubmitApplication(previous)) {
+        await this.router.navigate(['/teacher-application'], { replaceUrl: true });
+        return;
+      }
+
+      if (previous['status'] === 'changes_requested') {
+        this.registerForm.patchValue({
+          name: previous['name'],
+          phone: previous['phone'],
+          subject: previous['subject'],
+          bio: previous['bio'],
+          experienceYears: previous['experienceYears'],
+          grades: previous['grades'],
+        });
+
+        this.existingApplicationImage = previous['image'] ?? '';
+        this.imagePreview = this.existingApplicationImage;
+      }
+    } catch (error) {
+      console.error('Could not load previous application:', error);
+      Alerts.error('تعذر فتح الطلب', 'حاول مرة أخرى من صفحة متابعة الطلب.');
+      await this.router.navigate(['/teacher-application'], { replaceUrl: true });
+    }
+  }
 
   async register() {
+    if (this.isSubmitting) return;
+
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
       return;
     }
 
-    if (!this.selectedImage) {
+    if (!this.selectedImage && !this.existingApplicationImage) {
       Alerts.error('الصورة مطلوبة', 'يرجى اختيار صورة شخصية');
       return;
     }
@@ -204,53 +272,115 @@ export class Register {
 
     try {
       const formValue = this.registerForm.getRawValue();
-      const imageUrl = await this.cloudinaryService.uploadImage(this.selectedImage);
-  
+      const existingUser = await this.authServices.getCurrentUser();
 
-      const userCredential = await this.authServices.register(formValue.email, formValue.password);
+      if (this.retryTeacherApplication) {
+        if (!existingUser) {
+          await this.router.navigate(['/login'], { replaceUrl: true });
+          return;
+        }
+
+        const profile = await this.authServices.getUserData(existingUser.uid);
+        if (profile) {
+          await this.router.navigate(['/dashboard', profile.role], { replaceUrl: true });
+          return;
+        }
+
+        const request = await getDoc(doc(db, 'teacherJoinRequests', existingUser.uid));
+        if (request.exists() && !this.canResubmitApplication(request.data())) {
+          await this.router.navigate(['/teacher-application'], { replaceUrl: true });
+          return;
+        }
+      } else if (existingUser) {
+        const redirect = await this.authServices.getSignedInRedirect();
+        await this.router.navigateByUrl(redirect ?? '/', { replaceUrl: true });
+        return;
+      }
+
+      const imageUrl = this.selectedImage
+        ? await this.cloudinaryService.uploadImage(this.selectedImage)
+        : this.existingApplicationImage;
+
+      const currentUser = await this.authServices.getCurrentUser();
+
+      if (
+        this.retryTeacherApplication ? currentUser?.uid !== existingUser?.uid : Boolean(currentUser)
+      ) {
+        const redirect = await this.authServices.getSignedInRedirect();
+        await this.router.navigateByUrl(redirect ?? '/login', { replaceUrl: true });
+        return;
+      }
+
+      const account =
+        this.retryTeacherApplication && existingUser
+          ? existingUser
+          : (await this.authServices.register(formValue.email, formValue.password)).user;
+
+      if (formValue.role === 'teacher') {
+        try {
+          const requestRef = doc(db, 'teacherJoinRequests', account.uid);
+          const application = {
+            name: formValue.name.trim(),
+            email: account.email,
+            phone: formValue.phone,
+            subject: formValue.subject,
+            bio: formValue.bio.trim(),
+            experienceYears: formValue.experienceYears ?? 0,
+            grades: formValue.grades,
+            image: imageUrl,
+            status: 'pending',
+            createdAt: serverTimestamp(),
+          };
+
+          if (!this.retryTeacherApplication) {
+            await setDoc(requestRef, application);
+          } else {
+            const archiveRef = doc(collection(requestRef, 'attempts'));
+
+            await runTransaction(db, async (transaction) => {
+              const previous = (await transaction.get(requestRef)).data();
+
+              if (!previous) {
+                transaction.set(requestRef, application);
+                return;
+              }
+
+              if (!this.canResubmitApplication(previous)) {
+                throw new Error('Resubmission is not available');
+              }
+
+              transaction.set(archiveRef, previous);
+              transaction.set(requestRef, {
+                ...application,
+                previousAttemptId: archiveRef.id,
+              });
+            });
+          }
+        } catch (error) {
+          console.error('Could not save teacher application:', error);
+          Alerts.error('تعذر حفظ الطلب', 'افتح صفحة المتابعة وحاول إكمال الإرسال.');
+        }
+
+        await this.router.navigate(['/teacher-application'], { replaceUrl: true });
+        return;
+      }
 
       const userData: User = {
         name: formValue.name,
         email: formValue.email,
         phone: formValue.phone,
-        role: formValue.role as 'student' | 'teacher',
+        role: 'student',
         grades: formValue.grades,
         image: imageUrl,
+        guardianPhone: formValue.guardianPhone,
+        studentGrade: formValue.studentGrade,
+        ...(formValue.studentTrack ? { studentTrack: formValue.studentTrack } : {}),
       };
-      if (formValue.role === 'teacher') {
-        userData.subject = formValue.subject;
-        userData.bio = formValue.bio;
-        userData.experienceYears = formValue.experienceYears;
-        userData.grades = formValue.grades;
-      } else {
-        userData.guardianPhone = formValue.guardianPhone;
-        userData.studentGrade = formValue.studentGrade;
 
-        if (formValue.studentTrack) {
-          userData.studentTrack = formValue.studentTrack;
-        }
-      }
-      await this.authServices.saveUserData(userCredential.user.uid, userData);
-
-      if (formValue.role === 'teacher') {
-        await Promise.all([
-          this.authServices.savePublicTeacherProfile(userCredential.user.uid, {
-            name: userData.name,
-            image: userData.image ?? '',
-            subject: userData.subject ?? '',
-            bio: userData.bio ?? '',
-            experienceYears: userData.experienceYears ?? 0,
-            grades: userData.grades ?? [],
-          }),
-          this.authServices.saveTeacherPaymentProfile(userCredential.user.uid, {
-            teacherId: userCredential.user.uid,
-            paymentPhone: userData.phone,
-          }),
-        ]);
-      }
-
-      Alerts.success('تم إنشاء الحساب بنجاح', 'تم إنشاء الحساب بنجاح');
-      await this.router.navigate(['/login']);
+      await this.authServices.saveUserData(account.uid, userData);
+      this.userService.user.set(userData);
+      Alerts.success('تم إنشاء الحساب بنجاح', 'أهلًا بك في سنتر إتقان');
+      await this.router.navigate(['/dashboard/student'], { replaceUrl: true });
     } catch (error: any) {
       switch (error.code) {
         case 'auth/email-already-in-use':

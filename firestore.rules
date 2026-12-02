@@ -10,6 +10,11 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+  }
+
     function isTeacher() {
       return isSignedIn()
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher';
@@ -77,11 +82,92 @@ service cloud.firestore {
         && getAfter(requestDoc).data.status == 'pending';
     }
 
+    function teacherRequestPath(uid) {
+      return /databases/$(database)/documents/teacherJoinRequests/$(uid);
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function publicTeacherPath(uid) {
+      return /databases/$(database)/documents/publicTeacherProfiles/$(uid);
+    }
+
+    function teacherPaymentPath(uid) {
+      return /databases/$(database)/documents/teacherPaymentProfiles/$(uid);
+    }
+
+    function approvedInThisWrite(uid) {
+      let path = teacherRequestPath(uid);
+      return isAdmin()
+        && get(path).data.status == 'pending'
+        && getAfter(path).data.status == 'approved'
+        && getAfter(path).data.reviewedBy == request.auth.uid;
+    }
+
+    function validTeacherDecision(data) {
+      return data.reviewedBy == request.auth.uid
+        && data.reviewedAt == request.time
+        && data.reviewReason is string
+        && data.reviewReason.size() <= 1000
+        && (data.status == 'approved' || data.reviewReason.size() >= 3)
+        && data.reapplyDays is int
+        && (
+          (data.status == 'rejected_temporary'
+            && data.reapplyDays >= 1 && data.reapplyDays <= 365)
+          ||
+          (data.status in ['approved', 'changes_requested', 'rejected_permanent']
+            && data.reapplyDays == 0)
+        );
+    }
+
+    function canResubmitTeacherRequest(previous) {
+      return previous.status == 'changes_requested'
+        || (
+          previous.status == 'rejected_temporary'
+          && previous.reviewedAt is timestamp
+          && previous.reapplyDays is int
+          && previous.reapplyDays >= 1
+          && request.time >= previous.reviewedAt + duration.value(previous.reapplyDays, 'd')
+        );
+    }
+
+    function approvedPublicTeacherData(application) {
+      return {
+        'name': application.name,
+        'subject': application.subject,
+        'bio': application.bio,
+        'experienceYears': application.experienceYears,
+        'grades': application.grades,
+        'image': application.image
+      };
+    }
+
+    function matchesApprovedUser(data, application) {
+      return data.keys().hasOnly([
+          'role', 'name', 'email', 'phone', 'subject', 'bio',
+          'experienceYears', 'grades', 'image'
+        ])
+        && data.role == 'teacher'
+        && data.email == application.email
+        && data.phone == application.phone
+        && data.name == application.name
+        && data.subject == application.subject
+        && data.bio == application.bio
+        && data.experienceYears == application.experienceYears
+        && data.grades == application.grades
+        && data.image == application.image;
+    }
+
     match /users/{userId} {
       allow create: if isOwner(userId)
-        && request.resource.data.role in ['student', 'teacher'];
+        && request.resource.data.role == 'student';
 
-      allow read: if isOwner(userId);
+      allow create: if approvedInThisWrite(userId)
+        && matchesApprovedUser(request.resource.data, get(teacherRequestPath(userId)).data);
+
+      allow read: if isOwner(userId) || isAdmin();
 
       allow update: if isOwner(userId)
         && request.resource.data.role == resource.data.role
@@ -90,8 +176,83 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function isValidTeacherJoinRequest(data) {
+      return data.keys().hasOnly([
+          'name', 'email', 'phone', 'subject', 'bio', 'experienceYears', 'grades',
+          'image', 'status', 'createdAt', 'previousAttemptId'
+        ])
+        && data.name is string && data.name.size() >= 3 && data.name.size() <= 120
+        && data.email == request.auth.token.email
+        && data.phone is string && data.phone.matches('^[0-9]{11}$')
+        && data.subject is string && data.subject.size() > 0 && data.subject.size() <= 100
+        && data.bio is string && data.bio.size() >= 10 && data.bio.size() <= 2000
+        && data.experienceYears is number && data.experienceYears >= 0
+        && data.grades is list && data.grades.size() >= 1 && data.grades.size() <= 3
+        && data.image is string && data.image.size() <= 2048
+        && data.image.matches('^https://res[.]cloudinary[.]com/.*$')
+        && data.status == 'pending'
+        && data.createdAt == request.time;
+    }
+
+    match /teacherJoinRequests/{requestId} {
+      function archivesPreviousAttempt(attemptId) {
+        let path = /databases/$(database)/documents/teacherJoinRequests/$(requestId)/attempts/$(attemptId);
+        return attemptId is string
+          && !exists(path)
+          && getAfter(path).data == resource.data;
+      }
+
+      allow get: if isAdmin() || isOwner(requestId);
+      allow list: if isAdmin();
+
+      allow create: if isOwner(requestId)
+        && !exists(userPath(requestId))
+        && !('previousAttemptId' in request.resource.data)
+        && isValidTeacherJoinRequest(request.resource.data);
+
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && validTeacherDecision(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'reviewedBy', 'reviewedAt', 'reviewReason', 'reapplyDays'])
+        && (
+          request.resource.data.status != 'approved'
+          || (
+            !exists(userPath(requestId))
+            && !exists(publicTeacherPath(requestId))
+            && !exists(teacherPaymentPath(requestId))
+            && existsAfter(userPath(requestId))
+            && existsAfter(publicTeacherPath(requestId))
+            && existsAfter(teacherPaymentPath(requestId))
+          )
+        );
+
+      allow update: if isOwner(requestId)
+        && !exists(userPath(requestId))
+        && canResubmitTeacherRequest(resource.data)
+        && isValidTeacherJoinRequest(request.resource.data)
+        && archivesPreviousAttempt(request.resource.data.previousAttemptId);
+
+      allow delete: if false;
+
+      match /attempts/{attemptId} {
+        allow read: if isAdmin() || isOwner(requestId);
+
+        allow create: if isOwner(requestId)
+          && canResubmitTeacherRequest(get(teacherRequestPath(requestId)).data)
+          && getAfter(teacherRequestPath(requestId)).data.status == 'pending'
+          && getAfter(teacherRequestPath(requestId)).data.previousAttemptId == attemptId
+          && request.resource.data == get(teacherRequestPath(requestId)).data;
+
+        allow update, delete: if false;
+      }
+    }
+
     match /publicTeacherProfiles/{teacherId} {
       allow read: if true;
+
+      allow create: if approvedInThisWrite(teacherId)
+        && request.resource.data == approvedPublicTeacherData(get(teacherRequestPath(teacherId)).data);
 
       allow create, update: if isOwner(teacherId)
         && isTeacher()
@@ -105,6 +266,12 @@ service cloud.firestore {
 
     match /teacherPaymentProfiles/{teacherId} {
       allow read: if isSignedIn();
+
+      allow create: if approvedInThisWrite(teacherId)
+        && request.resource.data == {
+          'teacherId': teacherId,
+          'paymentPhone': get(teacherRequestPath(teacherId)).data.phone
+        };
 
       allow create, update: if isOwner(teacherId)
         && isTeacher()

@@ -37,9 +37,7 @@
           } @else {
             <a
               class="btn btn-outline-custom hero-btn px-4 py-2.5"
-              [routerLink]="
-                user()?.role === 'teacher' ? '/dashboard/teacher' : '/dashboard/student'
-              "
+              [routerLink]="['/dashboard', user()?.role ?? 'student']"
             >
               <span>الذهاب إلى لوحة التحكم</span>
               <i class="fa-solid fa-table-columns ms-2"></i>

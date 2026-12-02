@@ -18,8 +18,6 @@ import { UserService } from '../../../core/services/user-service';
 
 @Service({})
 export class AuthServices {
-
-
   saveUserData(uid: string, userData: User) {
     const userRef = doc(db, 'users', uid);
     return setDoc(userRef, userData);
@@ -109,5 +107,30 @@ export class AuthServices {
       });
     });
   }
+  
+  async getSignedInRedirect(): Promise<string | null> {
+    const firebaseUser = await this.getCurrentUser();
 
+    if (!firebaseUser) return null;
+
+    try {
+      const profile = await this.getUserData(firebaseUser.uid);
+      
+      if (!profile) return '/teacher-application';
+
+      switch (profile?.role) {
+        case 'student':
+          return '/dashboard/student';
+        case 'teacher':
+          return '/dashboard/teacher';
+        case 'admin':
+          return '/dashboard/admin';
+        default:
+          return '/';
+      }
+    } catch (error) {
+      console.error('Could not load the signed-in user profile:', error);
+      return '/';
+    }
+  }
 }
