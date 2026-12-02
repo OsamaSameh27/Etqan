@@ -1,121 +1,60 @@
-<nav class="navbar navbar-expand-lg custom-navbar">
-  <div class="container-fluid">
-    <!-- Logo: Always on the right (RTL) -->
-    <a class="navbar-brand fw-bold fs-3 text-primary-brown me-lg-4" routerLink="/" fragment="hero">
-      <img src="/logo.png" alt="إتقان" />
-    </a>
+@if (menuOpen()) {
+  <div class="navbar-scrim" aria-hidden="true" (click)="dismissMenu()"></div>
+}
+<nav class="custom-navbar" aria-label="القائمة الرئيسية" dir="rtl">
+  <a class="navbar-brand" routerLink="/" fragment="hero" (click)="selectSection('hero')">
+    <img src="/logo.png" alt="سنتر إتقان" />
+  </a>
 
-    <!-- Desktop nav: center, mobile: hidden unless collapsed -->
-    <button
-      class="navbar-toggler border-0 shadow-none ms-1"
-      type="button"
-      data-bs-toggle="collapse"
-      data-bs-target="#navbarNavDropdown"
-      aria-controls="navbarNavDropdown"
-      aria-expanded="false"
-      aria-label="تبديل القائمة"
-    >
-      <span class="navbar-toggler-icon"></span>
-    </button>
+  <button
+    #menuToggle
+    class="navbar-toggler"
+    type="button"
+    aria-controls="navbarNavDropdown"
+    [attr.aria-expanded]="menuOpen()"
+    [attr.aria-label]="menuOpen() ? 'إغلاق القائمة' : 'فتح القائمة'"
+    (click)="menuOpen.set(!menuOpen())"
+  >
+    <i
+      class="fa-solid"
+      [class.fa-bars]="!menuOpen()"
+      [class.fa-xmark]="menuOpen()"
+      aria-hidden="true"
+    ></i>
+  </button>
 
-    <!-- Centered nav & buttons: use flex utility classes -->
-    <div
-      class="collapse navbar-collapse flex-lg-row-reverse text-center text-lg-start"
-      id="navbarNavDropdown"
-    >
-      <!-- Nav Pages (centered in desktop by margin auto, full width in mobile) -->
-      <ul class="navbar-nav mx-auto mx-lg-auto mb-2 mb-lg-0 gap-lg-3 gap-2 align-items-lg-center">
-        <li class="nav-item">
+  <div class="navbar-menu" [class.navbar-menu--open]="menuOpen()" id="navbarNavDropdown">
+    <ul class="navbar-nav">
+      @for (section of sections; track section.id) {
+        <li>
           <a
-            class="nav-link px-2"
+            class="nav-link"
             routerLink="/"
-            fragment="hero"
-            [class.active]="activeSection() === 'hero'"
-            [attr.aria-current]="activeSection() === 'hero' ? 'page' : null"
-            (click)="selectSection('hero')"
-            >الرئيسية</a
+            [fragment]="section.id"
+            [class.active]="activeSection() === section.id"
+            [attr.aria-current]="activeSection() === section.id ? 'location' : null"
+            (click)="selectSection(section.id)"
           >
+            <i class="fa-solid" [class]="section.icon" aria-hidden="true"></i>
+            {{ section.label }}
+          </a>
         </li>
-        <li class="nav-item">
-          <a
-            class="nav-link px-2"
-            routerLink="/"
-            fragment="courses"
-            [class.active]="activeSection() === 'courses'"
-            [attr.aria-current]="activeSection() === 'courses' ? 'page' : null"
-            (click)="selectSection('courses')"
-            >الكورسات</a
-          >
-        </li>
-        <li class="nav-item">
-          <a
-            class="nav-link px-2"
-            routerLink="/"
-            fragment="how-it-works"
-            [class.active]="activeSection() === 'how-it-works'"
-            [attr.aria-current]="activeSection() === 'how-it-works' ? 'page' : null"
-            (click)="selectSection('how-it-works')"
-            >كيف تشترك؟</a
-          >
-        </li>
-        <li class="nav-item">
-          <a
-            class="nav-link px-2"
-            routerLink="/"
-            fragment="teachers"
-            [class.active]="activeSection() === 'teachers'"
-            [attr.aria-current]="activeSection() === 'teachers' ? 'page' : null"
-            (click)="selectSection('teachers')"
-            >المدرسون</a
-          >
-        </li>
-        <li class="nav-item">
-          <a
-            class="nav-link px-2"
-            routerLink="/"
-            fragment="faq"
-            [class.active]="activeSection() === 'faq'"
-            [attr.aria-current]="activeSection() === 'faq' ? 'page' : null"
-            (click)="selectSection('faq')"
-            >الأسئلة الشائعة</a
-          >
-        </li>
-        <li class="nav-item">
-          <a
-            class="nav-link px-2"
-            routerLink="/"
-            fragment="contact"
-            [class.active]="activeSection() === 'contact'"
-            [attr.aria-current]="activeSection() === 'contact' ? 'page' : null"
-            (click)="selectSection('contact')"
-            >تواصل معنا</a
-          >
-        </li>
-      </ul>
+      }
+    </ul>
 
-      <!-- Auth Buttons (left on desktop, stacked below on mobile) -->
-      @if (!user()) {
-        <div
-          class="d-flex flex-column flex-lg-row gap-2 mx-auto mx-lg-3 mt-3 mt-lg-0 align-items-center"
+    <div class="navbar-account">
+      @if (user(); as account) {
+        <a
+          class="btn btn-register"
+          [routerLink]="['/dashboard', account.role ?? 'student']"
+          (click)="closeMenu()"
         >
-          <div class="buttons d-flex flex-column flex-lg-row gap-2 mt-3 mt-lg-0">
-            <a class="btn btn-login" routerLink="/login"> تسجيل الدخول </a>
-
-            <a class="btn btn-register" routerLink="/register"> إنشاء حساب </a>
-          </div>
-        </div>
+          لوحة التحكم
+        </a>
       } @else {
-        <div
-          class="d-flex flex-column flex-lg-row gap-2 mx-auto mx-lg-3 mt-3 mt-lg-0 align-items-center"
-        >
-          <div class="buttons d-flex flex-column flex-lg-row gap-2 mt-3 mt-lg-0">
-            <a class="btn btn-register" [routerLink]="['/dashboard', user()?.role ?? 'student']">
-              لوحة التحكم
-            </a>
-          </div>
-        </div>
+        <a class="btn btn-login" routerLink="/login" (click)="closeMenu()">تسجيل الدخول</a>
+        <a class="btn btn-register" routerLink="/register" (click)="closeMenu()">إنشاء حساب</a>
       }
     </div>
   </div>
 </nav>
-<!-- Scoped styles for this component -->

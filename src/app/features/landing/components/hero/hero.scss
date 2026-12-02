@@ -164,7 +164,10 @@
 }
 
 .student-svg {
+  width: auto;
+  height: auto;
   max-height: 430px;
+  object-fit: contain;
   z-index: 5;
   filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.1));
   animation: floatStudent 6s ease-in-out infinite;
@@ -274,7 +277,7 @@
     height: 350px;
   }
   .student-svg {
-    max-height: 400px;
+    max-height: clamp(230px, 42vw, 350px);
   }
   .floating-icon {
     width: 48px;
@@ -320,8 +323,4 @@
   .hero-visual {
     height: 280px;
   }
-  .student-svg {
-    max-height: 230px;
-  }
-
 }

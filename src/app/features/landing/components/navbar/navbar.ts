@@ -6,6 +6,8 @@ import {
   OnDestroy,
   inject,
   signal,
+  ElementRef,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -23,9 +25,19 @@ export class Navbar implements AfterViewInit, OnDestroy {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private animationFrameId: number | null = null;
+  private readonly menuToggle = viewChild<ElementRef<HTMLButtonElement>>('menuToggle');
 
-  readonly sectionIds = ['hero', 'courses', 'how-it-works', 'teachers', 'faq', 'contact'] as const;
+  readonly sections = [
+    { id: 'hero', label: 'الرئيسية', icon: 'fa-house' },
+    { id: 'courses', label: 'الكورسات', icon: 'fa-book-open' },
+    { id: 'how-it-works', label: 'كيف تشترك؟', icon: 'fa-circle-info' },
+    { id: 'teachers', label: 'المدرسون', icon: 'fa-chalkboard-user' },
+    { id: 'faq', label: 'الأسئلة الشائعة', icon: 'fa-circle-question' },
+    { id: 'contact', label: 'تواصل معنا', icon: 'fa-envelope' },
+  ];
   readonly activeSection = signal<string | null>(null);
+  readonly menuOpen = signal(false);
+  readonly mobileMenu = '(width < 1100px)';
   user = this.userService.user;
 
   constructor() {
@@ -34,7 +46,10 @@ export class Navbar implements AfterViewInit, OnDestroy {
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => this.queueActiveSectionUpdate());
+      .subscribe(() => {
+        this.closeMenu();
+        this.queueActiveSectionUpdate();
+      });
   }
 
   ngAfterViewInit(): void {
@@ -42,7 +57,6 @@ export class Navbar implements AfterViewInit, OnDestroy {
   }
 
   @HostListener('window:scroll')
-  @HostListener('window:resize')
   queueActiveSectionUpdate(): void {
     if (this.animationFrameId !== null) return;
 
@@ -54,14 +68,24 @@ export class Navbar implements AfterViewInit, OnDestroy {
 
   selectSection(sectionId: string): void {
     this.activeSection.set(sectionId);
+    this.closeMenu();
+  }
 
-    if (window.innerWidth < 992) {
-      document.getElementById('navbarNavDropdown')?.classList.remove('show');
+  @HostListener('window:resize')
+  onResize(): void {
+    if (this.menuOpen() && !window.matchMedia(this.mobileMenu).matches) this.closeMenu();
+    this.queueActiveSectionUpdate();
+  }
 
-      const toggler = document.querySelector<HTMLElement>('[aria-controls="navbarNavDropdown"]');
-      toggler?.classList.add('collapsed');
-      toggler?.setAttribute('aria-expanded', 'false');
-    }
+  @HostListener('document:keydown.escape')
+  dismissMenu(): void {
+    if (!this.menuOpen()) return;
+    this.closeMenu();
+    this.menuToggle()?.nativeElement.focus();
+  }
+
+  closeMenu(): void {
+    this.menuOpen.set(false);
   }
 
   ngOnDestroy(): void {
@@ -78,8 +102,8 @@ export class Navbar implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const sections = this.sectionIds
-      .map((id) => document.getElementById(id))
+    const sections = this.sections
+      .map(({ id }) => document.getElementById(id))
       .filter((section): section is HTMLElement => section !== null);
 
     if (!sections.length) {
