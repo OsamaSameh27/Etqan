@@ -1,0 +1,139 @@
+<section class="academic-page" aria-labelledby="students-title">
+  <header class="academic-heading">
+    <span class="academic-heading__icon" aria-hidden="true"
+      ><i class="fa-solid fa-user-graduate"></i
+    ></span>
+    <div>
+      <h1 id="students-title">الطلاب والاشتراكات</h1>
+      <p>راجع حسابات الطلاب واعرف الكورسات والمجموعات اللي اشتركوا فيها.</p>
+    </div>
+    @if (!loading() && !loadError()) {
+      <button type="button" class="academic-refresh" (click)="loadStudents()">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i> تحديث
+      </button>
+    }
+  </header>
+
+  @if (loading()) {
+    <p class="academic-state" role="status">جاري تحميل بيانات الطلاب…</p>
+  } @else if (loadError()) {
+    <div class="academic-state" role="alert">
+      <p>{{ loadError() }}</p>
+      <button type="button" class="btn btn-primary-custom" (click)="loadStudents()">
+        إعادة المحاولة
+      </button>
+    </div>
+  } @else {
+    <div class="academic-filters" role="group" aria-label="بحث وفلترة الطلاب">
+      <label>
+        البحث بالاسم أو التليفون
+        <input
+          #search
+          type="search"
+          class="form-control"
+          placeholder="اكتب اسم الطالب أو رقم تليفونه…"
+          [value]="searchTerm()"
+          (input)="searchTerm.set(search.value)"
+        />
+      </label>
+
+      <label>
+        الكورس
+        <select
+          #course
+          class="form-select"
+          [value]="selectedCourse()"
+          (change)="selectCourse(course.value)"
+        >
+          <option value="">كل الكورسات</option>
+          @for (item of courses(); track item.id) {
+            <option [value]="item.id">{{ item.title }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        المجموعة
+        <select
+          #group
+          class="form-select"
+          [value]="selectedGroup()"
+          (change)="selectedGroup.set(group.value)"
+        >
+          <option value="">كل المجموعات</option>
+          @for (item of groups(); track item.id) {
+            <option [value]="item.id">
+              {{ item.name }}{{ selectedCourse() ? '' : ' — ' + courseTitle(item.courseId) }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <div class="academic-results">
+      <p aria-live="polite">
+        <strong>{{ rows().length }}</strong> الطلاب المعروضين
+      </p>
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-link" (click)="clearFilters()">مسح الفلاتر</button>
+      }
+    </div>
+
+    @if (rows().length) {
+      <div
+        class="academic-table-wrap"
+        role="region"
+        aria-label="جدول الطلاب والاشتراكات"
+        tabindex="0"
+      >
+        <table class="academic-table" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col">الطالب</th>
+              <th scope="col">الصف الدراسي</th>
+              <th scope="col">التواصل</th>
+              <th scope="col">الاشتراكات النشطة</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (row of rows(); track row.student.id) {
+              <tr role="row">
+                <th scope="row" role="rowheader">{{ row.student.name }}</th>
+                <td role="cell" data-label="الصف الدراسي">
+                  {{ row.student.studentGrade || 'غير محدد' }}
+                </td>
+                <td role="cell" data-label="التواصل">
+                  <bdi>{{ row.student.phone || '—' }}</bdi>
+                  <small
+                    ><bdi>{{ row.student.email || '—' }}</bdi></small
+                  >
+                </td>
+                <td role="cell" data-label="الاشتراكات النشطة" class="academic-cell-wide">
+                  @if (row.enrollments.length) {
+                    <ul class="student-enrollments">
+                      @for (enrollment of row.enrollments; track enrollment.id) {
+                        <li>
+                          <strong>{{ enrollment.courseTitle }}</strong>
+                          <small>{{ enrollment.groupName }}</small>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <span class="academic-muted">لا توجد اشتراكات نشطة</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="academic-state">
+        <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+        <p>
+          {{ hasFilters() ? 'مفيش طلاب مطابقين للبحث والفلاتر.' : 'لا توجد حسابات طلاب حاليًا.' }}
+        </p>
+      </div>
+    }
+  }
+</section>

@@ -1,0 +1,106 @@
+<section class="academic-page" aria-labelledby="admin-audit-title">
+  <header class="academic-heading">
+    <span class="academic-heading__icon" aria-hidden="true"
+      ><i class="fa-solid fa-clock-rotate-left"></i
+    ></span>
+    <div>
+      <h1 id="admin-audit-title">سجل العمليات</h1>
+      <p>تابع تعديلات الأدمن وعمليات الحذف في الكورسات والمجموعات.</p>
+    </div>
+    @if (!loading() && !loadError()) {
+      <button type="button" class="academic-refresh" (click)="load()">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i> تحديث
+      </button>
+    }
+  </header>
+  @if (loading()) {
+    <p class="academic-state" role="status">جاري تحميل السجل…</p>
+  } @else if (loadError()) {
+    <div class="academic-state" role="alert">
+      <p>تعذر تحميل سجل العمليات.</p>
+      <button type="button" class="btn btn-primary-custom" (click)="load()">إعادة المحاولة</button>
+    </div>
+  } @else {
+    <div
+      class="academic-filters academic-filters--two"
+      role="group"
+      aria-label="بحث وفلترة العمليات"
+    >
+      <label
+        >بحث
+        <input
+          #searchInput
+          type="search"
+          class="form-control"
+          placeholder="اسم الكورس أو المجموعة أو الأدمن…"
+          [value]="search()"
+          (input)="search.set(searchInput.value)"
+        />
+      </label>
+      <label
+        >العملية
+        <select
+          #actionSelect
+          class="form-select"
+          [value]="action()"
+          (change)="action.set(actionSelect.value)"
+        >
+          <option value="">كل العمليات</option>
+          <option value="update">تعديل</option>
+          <option value="delete">حذف</option>
+        </select>
+      </label>
+    </div>
+    <div class="academic-results">
+      <p aria-live="polite">
+        <strong>{{ rows().length }}</strong> العمليات المعروضة
+      </p>
+      @if (search() || action()) {
+        <button type="button" class="btn btn-link" (click)="clearFilters()">مسح الفلاتر</button>
+      }
+    </div>
+    @if (rows().length) {
+      <div class="academic-table-wrap" role="region" aria-label="جدول سجل العمليات" tabindex="0">
+        <table class="academic-table" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col">العملية</th>
+              <th scope="col">العنصر</th>
+              <th scope="col">نفّذها</th>
+              <th scope="col">التوقيت</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (row of rows(); track row.id) {
+              <tr role="row">
+                <th scope="row" role="rowheader">
+                  <span class="academic-badge" [attr.data-status]="row.action">{{
+                    actionLabels[row.action]
+                  }}</span>
+                </th>
+                <td role="cell" data-label="العنصر">
+                  {{ row.targetName }}<small>{{ targetLabels[row.target] }}</small>
+                </td>
+                <td role="cell" data-label="نفّذها">
+                  <bdi>{{ row.actorName }}</bdi>
+                </td>
+                <td role="cell" data-label="التوقيت">
+                  {{ (row.createdAt | date: 'dd/MM/yyyy hh:mm a') ?? '—' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="academic-state">
+        <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+        <p>
+          {{
+            search() || action() ? 'مفيش عمليات مطابقة للفلاتر الحالية.' : 'لسه مفيش عمليات مسجّلة.'
+          }}
+        </p>
+      </div>
+    }
+  }
+</section>

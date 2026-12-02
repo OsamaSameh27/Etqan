@@ -1,13 +1,9 @@
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-
-import { Sidebar } from '../../components/sidebar/sidebar';
-import { TopNavbar } from '../../components/top-navbar/top-navbar';
+import { DashboardShell } from '../../../../layouts/dashboard-shell/dashboard-shell';
 
 @Component({
   selector: 'app-stdashboard',
-  imports: [Sidebar, TopNavbar, RouterOutlet],
+  imports: [DashboardShell],
   templateUrl: './stdashboard.html',
-  styleUrl: './stdashboard.scss',
 })
 export class Stdashboard {}

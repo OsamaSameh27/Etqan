@@ -1,28 +1,30 @@
-<div class="your-courses-page">
-  <div class="container-fluid px-4">
-    <div class="d-flex flex-wrap justify-content-between mb-4">
-      <div class="">
-        <h2 class="page-title">المجموعات</h2>
+<div class="your-courses-page dashboard-page">
+  <div class="container-fluid px-0">
+    <header class="dashboard-page-heading">
+      <span class="dashboard-page-heading__icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
+      <div>
+        <h1 class="page-title">المجموعات</h1>
         <p class="page-subtitle">إدارة ومتابعة المجموعات الدراسية</p>
       </div>
-      <div class="">
-        <button class="btn btn-primary-custom float-end m-2" type="button" (click)="loadGroup()">
+      <div class="dashboard-page-heading__actions">
+        <button class="btn dashboard-page-heading__refresh" type="button" (click)="loadGroup()">
           <i class="fas fa-rotate-right me-2"></i>
           تحديث
         </button>
-        <button class="btn btn-primary-custom float-end m-2" type="button" (click)="openAddGroup()">
+        <button class="btn btn-primary-custom" type="button" (click)="openAddGroup()">
           <i class="fas fa-plus me-2"></i>
           إنشاء مجموعة جديدة
         </button>
-        @if (isAddGroupOpen) {
-          <app-add-group
-            [courses]="courses"
-            (closeModal)="closeGroupModal()"
-            [groups]="selectedGroup"
-          />
-        }
       </div>
-    </div>
+    </header>
+
+    @if (isAddGroupOpen) {
+      <app-add-group
+        [courses]="courses"
+        (closeModal)="closeGroupModal()"
+        [groups]="selectedGroup"
+      />
+    }
 
     <div class="row g-4">
       @for (item of groups; track item.id) {

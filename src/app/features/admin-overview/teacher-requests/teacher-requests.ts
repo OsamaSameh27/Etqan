@@ -1,5 +1,6 @@
-import { Component, computed, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import {
   collection,
   doc,
@@ -31,7 +32,7 @@ interface TeacherJoinRequest {
 
 @Component({
   selector: 'app-teacher-requests',
-  imports: [RouterLink],
+  imports: [],
   templateUrl: './teacher-requests.html',
   styleUrl: './teacher-requests.scss',
 })
@@ -49,6 +50,24 @@ export class TeacherRequests {
     { value: 'approved', label: 'مقبولة' },
     { value: 'rejected', label: 'مرفوضة' },
   ];
+  readonly filterOptions = computed(() => {
+    const requests = this.requests();
+    const counts = {
+      all: requests.length,
+      pending: 0,
+      changes_requested: 0,
+      approved: 0,
+      rejected: 0,
+    };
+    for (const { status } of requests) {
+      if (status === 'pending' || status === 'changes_requested' || status === 'approved') {
+        counts[status]++;
+      } else if (status.startsWith('rejected')) {
+        counts.rejected++;
+      }
+    }
+    return this.filters.map((item) => ({ ...item, count: counts[item.value] }));
+  });
   readonly filteredRequests = computed(() => {
     const filter = this.filter();
     const requests = this.requests();
@@ -68,6 +87,15 @@ export class TeacherRequests {
     rejected_permanent: 'مرفوض نهائيًا',
     rejected: 'مرفوض',
   };
+
+  constructor() {
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        const status = params.get('status');
+        this.filter.set(this.filters.find((item) => item.value === status)?.value ?? 'all');
+      });
+  }
 
   ngOnInit(): void {
     void this.loadRequests();

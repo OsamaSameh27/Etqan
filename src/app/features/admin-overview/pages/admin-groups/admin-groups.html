@@ -1,0 +1,245 @@
+<section class="academic-page" aria-labelledby="admin-groups-title">
+  <header class="academic-heading">
+    <span class="academic-heading__icon" aria-hidden="true"
+      ><i class="fa-solid fa-people-group"></i
+    ></span>
+    <div>
+      <h1 id="admin-groups-title">إدارة المجموعات</h1>
+      <p>راجع مواعيد المجموعات والمدرسين وعدد الطلاب المسجّلين مقارنة بالسعة.</p>
+    </div>
+    @if (!loading() && !loadError()) {
+      <button
+        type="button"
+        class="academic-refresh"
+        [disabled]="activeAction()"
+        (click)="loadGroups()"
+      >
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i> تحديث
+      </button>
+    }
+  </header>
+
+  @if (loading()) {
+    <p class="academic-state" role="status">جاري تحميل المجموعات…</p>
+  } @else if (loadError()) {
+    <div class="academic-state" role="alert">
+      <p>تعذر تحميل بيانات المجموعات.</p>
+      <button class="btn btn-primary-custom" type="button" (click)="loadGroups()">
+        إعادة المحاولة
+      </button>
+    </div>
+  } @else {
+    <div class="academic-filters" role="group" aria-label="تصفية المجموعات">
+      <label>
+        البحث باسم المجموعة
+        <input
+          #searchField
+          class="form-control"
+          type="search"
+          placeholder="اكتب اسم المجموعة…"
+          [value]="search()"
+          (input)="search.set(searchField.value)"
+        />
+      </label>
+      <label>
+        الكورس
+        <select
+          #courseField
+          class="form-select"
+          [value]="course()"
+          (change)="course.set(courseField.value)"
+        >
+          <option value="" [selected]="!course()">كل الكورسات</option>
+          @for (item of courses(); track item.id) {
+            <option [value]="item.id" [selected]="course() === item.id">{{ item.title }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        المدرس
+        <select
+          #teacherField
+          class="form-select"
+          [value]="teacher()"
+          (change)="teacher.set(teacherField.value)"
+        >
+          <option value="">كل المدرسين</option>
+          @for (item of teachers(); track item.id) {
+            <option [value]="item.id">{{ item.name }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <div class="academic-results">
+      <p aria-live="polite">
+        <strong>{{ rows().length }}</strong> المجموعات المعروضة
+      </p>
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-link" (click)="clearFilters()">مسح الفلاتر</button>
+      }
+    </div>
+
+    @if (editingId()) {
+      <form class="academic-editor" #editor="ngForm" (ngSubmit)="save()">
+        <h2><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> تعديل المجموعة</h2>
+        <fieldset class="academic-filters" [disabled]="activeAction()">
+          <label>
+            اسم المجموعة
+            <input
+              #editStart
+              class="form-control"
+              type="text"
+              name="name"
+              [(ngModel)]="draft.name"
+              required
+              maxlength="200"
+            />
+          </label>
+          <label>
+            الأيام
+            <input
+              class="form-control"
+              type="text"
+              name="schedule"
+              [(ngModel)]="draft.schedule"
+              required
+              maxlength="120"
+            />
+          </label>
+          <label>
+            الساعة
+            <input
+              class="form-control"
+              type="text"
+              name="time"
+              [(ngModel)]="draft.time"
+              maxlength="80"
+            />
+          </label>
+          <label>
+            المكان
+            <input
+              class="form-control"
+              type="text"
+              name="location"
+              [(ngModel)]="draft.location"
+              required
+              maxlength="200"
+            />
+          </label>
+          <label>
+            السعة
+            <input
+              class="form-control"
+              type="number"
+              name="maxStudents"
+              [(ngModel)]="draft.maxStudents"
+              required
+              min="1"
+              step="1"
+            />
+          </label>
+        </fieldset>
+        @if (actionError()) {
+          <p role="alert" class="text-danger">{{ actionError() }}</p>
+        }
+        <div class="academic-actions">
+          <button
+            type="submit"
+            class="btn btn-primary-custom"
+            [disabled]="editor.invalid === true || activeAction()"
+          >
+            {{ activeAction() ? 'جاري الحفظ…' : 'حفظ التعديلات' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="activeAction()"
+            (click)="editingId.set(null)"
+          >
+            إلغاء
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (rows().length) {
+      <div class="academic-table-wrap" role="region" aria-label="جدول المجموعات" tabindex="0">
+        <table class="academic-table" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col">المجموعة والكورس</th>
+              <th scope="col">المدرس</th>
+              <th scope="col">الأيام والموعد</th>
+              <th scope="col">المكان</th>
+              <th scope="col">المسجّلون / السعة</th>
+              <th scope="col">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (row of rows(); track row.group.id) {
+              <tr role="row">
+                <th scope="row" role="rowheader">
+                  {{ row.group.name || 'بدون اسم' }} <small>{{ row.courseTitle }}</small>
+                </th>
+                <td role="cell" data-label="المدرس">{{ row.teacherName }}</td>
+                <td role="cell" data-label="الأيام والموعد">
+                  {{ row.schedule.days || 'الأيام غير محددة' }}
+                  <small>{{ row.schedule.time }}</small>
+                </td>
+                <td role="cell" data-label="المكان">{{ row.group.location || 'غير محدد' }}</td>
+                <td role="cell" data-label="المسجّلون / السعة">
+                  <bdi
+                    >{{ row.group.currentStudents ?? '—' }} /
+                    {{ row.group.maxStudents ?? '—' }}</bdi
+                  >
+                  @if (row.group.currentStudents != null && row.group.maxStudents > 0) {
+                    <progress
+                      class="academic-capacity"
+                      [value]="row.group.currentStudents"
+                      [max]="row.group.maxStudents"
+                      aria-label="نسبة إشغال المجموعة"
+                    ></progress>
+                  }
+                  @if (row.full) {
+                    <small class="academic-full">مكتملة السعة</small>
+                  }
+                </td>
+                <td class="academic-cell-actions" role="cell" data-label="الإجراءات">
+                  <div class="academic-actions">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary"
+                      [disabled]="activeAction()"
+                      [attr.aria-label]="'تعديل المجموعة ' + row.group.name"
+                      (click)="edit(row.group)"
+                    >
+                      <i class="fa-solid fa-pen" aria-hidden="true"></i> تعديل
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger"
+                      [disabled]="activeAction()"
+                      [attr.aria-label]="'حذف المجموعة ' + row.group.name"
+                      (click)="remove(row.group)"
+                    >
+                      <i class="fa-regular fa-trash-can" aria-hidden="true"></i> حذف
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="academic-state">
+        <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+        <p>
+          {{ hasFilters() ? 'مفيش مجموعات مطابقة للبحث والفلاتر.' : 'لا توجد مجموعات حاليًا.' }}
+        </p>
+      </div>
+    }
+  }
+</section>

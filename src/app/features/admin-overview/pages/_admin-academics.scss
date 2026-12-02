@@ -1,0 +1,350 @@
+@use '../../../../styles/variables.scss' as *;
+
+.admin-hub {
+  .academic-page {
+    container: academic / inline-size;
+    max-width: 92rem;
+    margin-inline: auto;
+    padding: clamp(1rem, 4vw, 3rem);
+  }
+
+  .academic-heading {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.75rem, 2vw, 1.25rem);
+    margin-bottom: 1.25rem;
+    padding: clamp(1rem, 3vw, 2rem);
+    border-radius: $radius-lg;
+    background: linear-gradient(125deg, #6b442e, #33251e 62%);
+    color: #fff;
+
+    h1 {
+      margin: 0 0 0.4rem;
+      font-size: clamp(1.65rem, 3.5vw, 2.5rem);
+      font-weight: 800;
+    }
+    p {
+      margin: 0;
+      color: #f0dbcb;
+    }
+  }
+
+  .academic-heading__icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: clamp(2.5rem, 6vw, 3.75rem);
+    aspect-ratio: 1;
+    border-radius: $radius-md;
+    background: #fff1e326;
+    color: #ffdbb8;
+    font-size: clamp(1rem, 2.5vw, 1.5rem);
+  }
+
+  .academic-refresh {
+    flex: none;
+    margin-inline-start: auto;
+    text-decoration: none;
+    padding: 0.45rem 0.8rem;
+    border: 1px solid #f7dcc985;
+    border-radius: $radius-sm;
+    background: #fff1e310;
+    color: #fff;
+    font-weight: 700;
+
+    &:hover {
+      background: #fff1e32e;
+    }
+  }
+
+  .academic-filters,
+  .academic-table-wrap,
+  .academic-state {
+    border: 1px solid $border-color;
+    border-radius: $radius-lg;
+    background: #fff;
+  }
+
+  .academic-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+    padding: 1rem;
+
+    label {
+      display: grid;
+      gap: 0.4rem;
+      min-width: 0;
+      font-weight: 700;
+    }
+    input,
+    select {
+      background-color: $background;
+      border-color: $border-color;
+      min-height: 2.75rem;
+    }
+  }
+
+  .academic-filters--two {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .academic-status-filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-bottom: 0.85rem;
+
+    button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+      padding: 0.7rem;
+      border: 1px solid $border-color;
+      border-radius: $radius-md;
+      background: #fff;
+      color: $text-dark;
+      text-align: start;
+      font-weight: 700;
+
+      &:hover,
+      &[aria-pressed='true'] {
+        border-color: $primary;
+      }
+      &[aria-pressed='true'] {
+        background: #f1e2d3;
+        color: $primary-dark;
+      }
+    }
+
+    strong {
+      padding-inline: 0.4rem;
+      color: $primary-dark;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .academic-status-filters--five {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .academic-results {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    min-height: 3rem;
+    margin-block: 0.45rem;
+
+    p {
+      margin: 0;
+      color: $text-light;
+    }
+    strong {
+      margin-inline-end: 0.15rem;
+      color: $primary-dark;
+      font-variant-numeric: tabular-nums;
+    }
+    button {
+      color: $primary-dark;
+      font-weight: 700;
+    }
+  }
+
+  .academic-table-wrap {
+    overflow-x: auto;
+    box-shadow: $shadow-sm;
+  }
+  .academic-table {
+    width: 100%;
+    min-width: 38rem;
+
+    th,
+    td {
+      padding: 0.85rem 1rem;
+      text-align: start;
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+    }
+    thead {
+      background: #f4e9df;
+      color: $primary-dark;
+    }
+    tbody tr:hover {
+      background: #fffbf7;
+    }
+    tbody tr + tr {
+      border-top: 1px solid $border-color;
+    }
+    small {
+      display: block;
+      margin-block-start: 0.22rem;
+      color: $text-light;
+    }
+    a {
+      color: $primary-dark;
+      font-weight: 700;
+    }
+    .academic-full {
+      color: #842429;
+      font-weight: 700;
+    }
+  }
+
+  .academic-muted,
+  .academic-state {
+    color: $text-light;
+  }
+  .academic-state {
+    padding: 2.25rem 1.5rem;
+    text-align: center;
+
+    p {
+      margin: 0.6rem 0;
+    }
+    i {
+      color: $primary;
+      font-size: 1.3rem;
+    }
+  }
+
+  .academic-editor {
+    margin-block: 0.75rem 1.1rem;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border: 1px solid $border-color;
+    border-inline-start: 4px solid $primary;
+    border-radius: $radius-lg;
+    background: #fff;
+    box-shadow: $shadow-sm;
+
+    h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: $primary-dark;
+    }
+    fieldset {
+      padding-inline: 0;
+      border: 0;
+    }
+    textarea {
+      background-color: $background;
+      border-color: $border-color;
+    }
+  }
+
+  .academic-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    button {
+      min-height: 2.3rem;
+      white-space: nowrap;
+    }
+  }
+
+  .academic-inline-link {
+    display: inline-block;
+    margin-block-start: 0.25rem;
+    text-underline-offset: 0.2em;
+  }
+
+  .academic-capacity {
+    inline-size: 5rem;
+    display: block;
+    accent-color: $primary;
+  }
+
+  .academic-badge {
+    display: inline-block;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    background: $background;
+    color: $primary-dark;
+    font-weight: 700;
+
+    &[data-status='pending'] {
+      background: #fff2d1;
+      color: #775316;
+    }
+    &[data-status='approved'] {
+      background: #e4f1e8;
+      color: #21533b;
+    }
+    &[data-status='rejected'],
+    &[data-status='delete'] {
+      background: #fae8e8;
+      color: #842429;
+    }
+  }
+
+  @container academic (max-width: 51rem) {
+    .academic-table-wrap {
+      background: none;
+      border: 0;
+      box-shadow: none;
+    }
+    .academic-table,
+    .academic-table tbody {
+      display: block;
+      min-width: 0;
+    }
+    .academic-table thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .academic-table tbody tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-block-end: 0.65rem;
+      border: 1px solid $border-color;
+      border-radius: $radius-md;
+      overflow: hidden;
+      background: #fff;
+    }
+    .academic-table tbody th {
+      grid-column: 1 / -1;
+      background: #f4e9df;
+    }
+    .academic-table td {
+      border-block-end: 1px solid $border-color;
+      &::before {
+        display: block;
+        margin-block-end: 0.2rem;
+        content: attr(data-label);
+        color: $primary-dark;
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+    }
+    .academic-table .academic-cell-wide,
+    .academic-table .academic-cell-actions {
+      grid-column: 1 / -1;
+      border-block-end: 0;
+    }
+    .academic-table .academic-cell-actions {
+      &::before {
+        display: none;
+      }
+    }
+  }
+
+  @container academic (max-width: 37rem) {
+    .academic-heading {
+      flex-wrap: wrap;
+    }
+    .academic-heading > div {
+      flex: 1 1 12rem;
+    }
+    .academic-status-filters {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .academic-filters {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

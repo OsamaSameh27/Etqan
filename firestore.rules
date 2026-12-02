@@ -28,6 +28,65 @@ service cloud.firestore {
       return /databases/$(database)/documents/Groups/$(groupId);
     }
 
+    function deletionLocked(data) {
+      return data.get('adminDeleteAt', request.time - duration.value(2, 'm'))
+        + duration.value(2, 'm') > request.time;
+    }
+
+    function changesDeletionLock() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(['adminDeleteId', 'adminDeleteAt']);
+    }
+
+    function changesAcademicMetadata() {
+      return changesDeletionLock()
+        || request.resource.data.diff(resource.data).affectedKeys().hasAny(['adminAuditId']);
+    }
+
+    function validLockWrite() {
+      let next = request.resource.data;
+      return next.diff(resource.data).affectedKeys().hasOnly(['adminDeleteId', 'adminDeleteAt'])
+        && (
+          (!next.keys().hasAny(['adminDeleteId', 'adminDeleteAt']))
+          || (!deletionLocked(resource.data)
+            && next.adminDeleteId is string
+            && next.adminDeleteId.matches('[a-zA-Z0-9]{20}')
+            && next.adminDeleteAt == request.time)
+        );
+    }
+
+    function hasAcademicAudit(auditId, target, targetId, action, targetName) {
+      let path = /databases/$(database)/documents/adminAuditLog/$(auditId);
+      let entry = getAfter(path).data;
+      return !exists(path)
+        && entry.actorId == request.auth.uid
+        && entry.target == target
+        && entry.targetId == targetId
+        && entry.action == action
+        && entry.targetName == targetName;
+    }
+
+    function validAcademicEdit(target, targetId, name, fields) {
+      return !deletionLocked(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields)
+        && hasAcademicAudit(request.resource.data.adminAuditId, target, targetId, 'update', name);
+    }
+
+    function validAcademicDeletion(target, targetId, name) {
+      return deletionLocked(resource.data)
+        && hasAcademicAudit(resource.data.adminDeleteId, target, targetId, 'delete', name);
+    }
+
+    function auditMatchesMutation(entry, auditId, path) {
+      return exists(path) && (
+        (entry.action == 'delete' && !existsAfter(path)
+          && get(path).data.adminDeleteId == auditId)
+        || (entry.action == 'update' && existsAfter(path)
+          && getAfter(path).data.adminAuditId == auditId
+          && get(path).data.get('adminAuditId', '') != auditId)
+      );
+    }
+
     function enrollmentRequestPath(requestId) {
       return /databases/$(database)/documents/enrollmentRequests/$(requestId);
     }
@@ -64,6 +123,8 @@ service cloud.firestore {
         && data.receiptPublicId is string
         && data.paymentMethod in ['cash-wallet', 'instapay']
         && data.amount is number
+        && !deletionLocked(getAfter(coursePath(data.courseId)).data)
+        && !deletionLocked(getAfter(groupPath(data.groupId)).data)
         && data.teacherId == get(coursePath(data.courseId)).data.teacherId
         && data.courseTitle == get(coursePath(data.courseId)).data.title
         && data.amount == get(coursePath(data.courseId)).data.price
@@ -286,6 +347,7 @@ service cloud.firestore {
       allow read: if true;
 
       allow create: if isTeacher()
+        && !request.resource.data.keys().hasAny(['adminDeleteId', 'adminDeleteAt', 'adminAuditId'])
         && request.resource.data.teacherId == request.auth.uid
         && request.resource.data.requestCount == 0;
 
@@ -293,6 +355,7 @@ service cloud.firestore {
         (
           resource.data.teacherId == request.auth.uid
           && request.resource.data.teacherId == resource.data.teacherId
+          && !changesAcademicMetadata()
         )
         ||
         (
@@ -303,26 +366,97 @@ service cloud.firestore {
       );
 
       allow delete: if isSignedIn()
-        && resource.data.teacherId == request.auth.uid;
+        && resource.data.teacherId == request.auth.uid
+        && !deletionLocked(resource.data);
+
+      allow update: if isAdmin() && (
+        validLockWrite()
+        || (request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 200
+          && request.resource.data.description is string
+          && request.resource.data.description.size() > 0
+          && request.resource.data.description.size() <= 5000
+          && request.resource.data.price is number
+          && request.resource.data.price >= 0
+          && validAcademicEdit('course', courseId, request.resource.data.title,
+            ['title', 'description', 'price', 'adminAuditId']))
+      );
+
+      allow delete: if isAdmin()
+        && validAcademicDeletion('course', courseId, resource.data.get('title', '') != ''
+          ? resource.data.title : 'بدون اسم');
     }
 
     match /Groups/{groupId} {
       allow read: if true;
 
       allow create: if isTeacher()
+        && !request.resource.data.keys().hasAny(['adminDeleteId', 'adminDeleteAt', 'adminAuditId'])
+        && !deletionLocked(getAfter(coursePath(request.resource.data.courseId)).data)
         && request.resource.data.teacherId == request.auth.uid
         && isCourseTeacher(request.resource.data.courseId)
         && request.resource.data.currentStudents == 0;
 
       allow update: if isSignedIn()
         && resource.data.teacherId == request.auth.uid
-        && request.resource.data.teacherId == resource.data.teacherId;
+        && request.resource.data.teacherId == resource.data.teacherId
+        && !changesAcademicMetadata()
+        && (request.resource.data.courseId == resource.data.courseId
+          || !deletionLocked(getAfter(coursePath(request.resource.data.courseId)).data));
 
       allow delete: if isSignedIn()
-        && resource.data.teacherId == request.auth.uid;
+        && resource.data.teacherId == request.auth.uid
+        && !deletionLocked(resource.data);
+
+      allow update: if isAdmin() && (
+        validLockWrite()
+        || (request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 200
+          && request.resource.data.location is string
+          && request.resource.data.location.size() > 0
+          && request.resource.data.location.size() <= 200
+          && request.resource.data.schedule is string
+          && request.resource.data.schedule.size() > 0
+          && request.resource.data.schedule.size() <= 120
+          && request.resource.data.time is string
+          && request.resource.data.time.size() <= 80
+          && request.resource.data.maxStudents is int
+          && request.resource.data.maxStudents > 0
+          && request.resource.data.maxStudents >= resource.data.get('currentStudents', 0)
+          && validAcademicEdit('group', groupId, request.resource.data.name,
+            ['name', 'location', 'schedule', 'time', 'maxStudents', 'adminAuditId']))
+      );
+
+      allow delete: if isAdmin()
+        && resource.data.get('currentStudents', 0) == 0
+        && validAcademicDeletion('group', groupId, resource.data.get('name', '') != ''
+          ? resource.data.name : 'بدون اسم');
+    }
+
+    match /adminAuditLog/{auditId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'action', 'target', 'targetId', 'targetName', 'actorId', 'createdAt'
+        ])
+        && request.resource.data.actorId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.targetName is string
+        && (
+          (request.resource.data.target == 'course'
+            && auditMatchesMutation(request.resource.data, auditId,
+              coursePath(request.resource.data.targetId)))
+          || (request.resource.data.target == 'group'
+            && auditMatchesMutation(request.resource.data, auditId,
+              groupPath(request.resource.data.targetId)))
+        );
+      allow update, delete: if false;
     }
 
     match /enrollmentRequests/{requestId} {
+      allow read: if isAdmin();
       allow get: if isSignedIn() && (
         requestId.matches(request.auth.uid + '_.*')
         || resource.data.studentId == request.auth.uid
@@ -364,6 +498,8 @@ service cloud.firestore {
     }
 
     match /enrollments/{enrollmentId} {
+      allow read: if isAdmin();
+
       allow get: if isSignedIn() && (
         resource.data.studentId == request.auth.uid
         || resource.data.teacherId == request.auth.uid

@@ -1,13 +1,22 @@
-<div class="your-courses-page">
-  <div class="container-fluid px-4">
-    <div class="d-flex flex-wrap justify-content-between mb-4">
-      <div class="">
-        <h2 class="page-title">دوراتي</h2>
+<div class="your-courses-page dashboard-page">
+  <div class="container-fluid px-0">
+    <header class="dashboard-page-heading">
+      <span class="dashboard-page-heading__icon" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span>
+      <div>
+        <h1 class="page-title">دوراتي</h1>
         <p class="page-subtitle">إدارة ومتابعة الدورات التي قمت بإنشائها</p>
       </div>
-      <div class="">
+      <div class="dashboard-page-heading__actions">
+        <button class="btn btn-primary-custom" type="button" (click)="openAddCourse()">
+          <i class="fas fa-plus me-2" aria-hidden="true"></i>
+          إنشاء دورة جديدة
+        </button>
+        <button class="btn dashboard-page-heading__refresh" type="button" (click)="loadCourses()">
+          <i class="fas fa-rotate-right me-2" aria-hidden="true"></i>
+          تحديث
+        </button>
         <button
-          class="btn btn-danger-custom float-end m-2"
+          class="btn btn-danger-custom"
           type="button"
           [disabled]="courses.length === 0 || isDeletingAll"
           (click)="deleteAllCourses()"
@@ -20,26 +29,12 @@
             حذف كل الدورات
           }
         </button>
-        <button class="btn btn-primary-custom float-end m-2" type="button" (click)="loadCourses()">
-          <i class="fas fa-rotate-right me-2"></i>
-          تحديث
-        </button>
-        <button
-          class="btn btn-primary-custom float-end m-2"
-          type="button"
-          (click)="openAddCourse()"
-        >
-          <i class="fas fa-plus me-2"></i>
-          إنشاء دورة جديدة
-        </button>
-        @if (isAddCourseOpen) {
-          <app-add-course
-            [course]="selectedCourse"
-            (closeModal)="closeCourseModal()"
-          ></app-add-course>
-        }
       </div>
-    </div>
+    </header>
+
+    @if (isAddCourseOpen) {
+      <app-add-course [course]="selectedCourse" (closeModal)="closeCourseModal()" />
+    }
 
     <div class="row g-4">
       @for (item of courses; track item.id) {

@@ -1,0 +1,148 @@
+<section class="academic-page" aria-labelledby="admin-enrollment-title">
+  <header class="academic-heading">
+    <span class="academic-heading__icon" aria-hidden="true"
+      ><i class="fa-solid fa-clipboard-list"></i
+    ></span>
+    <div>
+      <h1 id="admin-enrollment-title">طلبات اشتراك الطلاب</h1>
+      <p>تابع طلبات الاشتراك وحالاتها وإيصالات الدفع.</p>
+    </div>
+    @if (!loading() && !loadError()) {
+      <button type="button" class="academic-refresh" (click)="load()">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i> تحديث
+      </button>
+    }
+  </header>
+  @if (loading()) {
+    <p class="academic-state" role="status">جاري تحميل الطلبات…</p>
+  } @else if (loadError()) {
+    <div class="academic-state" role="alert">
+      <p>تعذر تحميل طلبات الاشتراك.</p>
+      <button type="button" class="btn btn-primary-custom" (click)="load()">إعادة المحاولة</button>
+    </div>
+  } @else {
+    <div class="academic-status-filters" role="group" aria-label="حالة طلب الاشتراك">
+      @for (option of statusOptions(); track option.value) {
+        <button
+          type="button"
+          [attr.data-status]="option.value"
+          [attr.aria-pressed]="status() === option.value"
+          (click)="status.set(option.value)"
+        >
+          <span>{{ option.label }}</span
+          ><strong>{{ option.count }}</strong>
+        </button>
+      }
+    </div>
+    <div
+      class="academic-filters academic-filters--two"
+      role="group"
+      aria-label="بحث وفلترة الطلبات"
+    >
+      <label
+        >بحث
+        <input
+          #searchInput
+          type="search"
+          class="form-control"
+          placeholder="الطالب أو المدرس أو الكورس…"
+          [value]="search()"
+          (input)="search.set(searchInput.value)"
+        />
+      </label>
+      <label
+        >الكورس
+        <select
+          #courseSelect
+          class="form-select"
+          [value]="course()"
+          (change)="course.set(courseSelect.value)"
+        >
+          <option value="">كل الكورسات</option>
+          @for (item of courses(); track item[0]) {
+            <option [value]="item[0]" [selected]="course() === item[0]">{{ item[1] }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    <div class="academic-results">
+      <p aria-live="polite">
+        <strong>{{ rows().length }}</strong> الطلبات المعروضة
+      </p>
+      @if (search() || status() || course()) {
+        <button type="button" class="btn btn-link" (click)="clearFilters()">مسح الفلاتر</button>
+      }
+    </div>
+    @if (rows().length) {
+      <div class="academic-table-wrap" role="region" aria-label="جدول طلبات الاشتراك" tabindex="0">
+        <table class="academic-table" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col">الطالب</th>
+              <th scope="col">الكورس والمجموعة</th>
+              <th scope="col">الحالة</th>
+              <th scope="col">الدفع</th>
+              <th scope="col">تاريخ الإرسال</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (row of rows(); track row.id) {
+              <tr role="row">
+                <th scope="row" role="rowheader">
+                  {{ row.studentName
+                  }}<small
+                    ><bdi>{{ row.studentEmail }}</bdi></small
+                  >
+                </th>
+                <td role="cell" data-label="الكورس والمجموعة">
+                  {{ row.courseTitle }}<small>{{ row.groupName }}</small>
+                  @if (row.teacherName) {
+                    <small>{{ row.teacherName }}</small>
+                  }
+                </td>
+                <td role="cell" data-label="الحالة">
+                  <span class="academic-badge" [attr.data-status]="row.status">{{
+                    statuses[row.status] || 'غير محددة'
+                  }}</span>
+                  @if (row.rejectionReason) {
+                    <small>{{ row.rejectionReason }}</small>
+                  }
+                </td>
+                <td role="cell" data-label="الدفع">
+                  {{ row.amount }} جنيه
+                  <small>{{
+                    row.paymentMethod === 'instapay' ? 'إنستاباي' : 'محفظة إلكترونية'
+                  }}</small>
+                  @if (row.receiptLink; as receipt) {
+                    <a
+                      class="academic-inline-link"
+                      [href]="receipt"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      [attr.aria-label]="'عرض إيصال ' + row.studentName"
+                      >عرض الإيصال</a
+                    >
+                  }
+                </td>
+                <td role="cell" data-label="تاريخ الإرسال">
+                  {{ (row.submittedAt | date: 'dd/MM/yyyy hh:mm a') ?? '—' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="academic-state">
+        <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+        <p>
+          {{
+            search() || status() || course()
+              ? 'مفيش طلبات مطابقة للفلاتر الحالية.'
+              : 'لسه مفيش طلبات اشتراك.'
+          }}
+        </p>
+      </div>
+    }
+  }
+</section>

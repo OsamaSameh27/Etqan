@@ -1,0 +1,214 @@
+@use '../../../styles/variables.scss' as *;
+
+.dashboard-hub {
+  --dashboard-rail-width: 14rem;
+  --dashboard-mobile-bar-height: 4rem;
+  display: grid;
+  grid-template-columns: var(--dashboard-rail-width) minmax(0, 1fr);
+  min-height: 100vh;
+  background: #f7f4ef;
+  color: $text-dark;
+}
+
+.dashboard-rail {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 1.5rem 1rem 1rem;
+  background: #30251e;
+  color: #fff;
+}
+
+.dashboard-rail--desktop {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 10;
+  inline-size: var(--dashboard-rail-width);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.dashboard-mobile-bar,
+.dashboard-drawer {
+  display: none;
+}
+
+.dashboard-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.35rem;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    color: inherit;
+  }
+  small {
+    display: block;
+    color: #e2cdc0;
+  }
+}
+
+.dashboard-brand__logo {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 4px;
+  object-fit: contain;
+  border-radius: $radius-sm;
+  background: $background;
+}
+
+.dashboard-rail nav,
+.dashboard-rail__footer {
+  display: grid;
+  gap: 0.25rem;
+
+  a,
+  button {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.65rem 0.7rem;
+    border: 0;
+    border-radius: $radius-sm;
+    background: transparent;
+    color: inherit;
+    text-align: start;
+    text-decoration: none;
+  }
+
+  a:hover,
+  button:hover,
+  .dashboard-rail__active {
+    background: rgba(#fff, 0.12);
+  }
+  i {
+    color: $secondary;
+  }
+}
+
+.dashboard-rail nav {
+  margin-block: 1.5rem;
+}
+.dashboard-rail__footer {
+  margin-block-start: auto;
+  padding-block-start: 0.65rem;
+  border-block-start: 1px solid rgba(#fff, 0.15);
+}
+
+.dashboard-content {
+  grid-column: 2;
+  min-width: 0;
+}
+
+@media (width < 768px) {
+  .dashboard-hub {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block-start: var(--dashboard-mobile-bar-height);
+  }
+
+  .dashboard-rail--desktop {
+    display: none;
+  }
+  .dashboard-content {
+    grid-column: 1;
+  }
+
+  .dashboard-mobile-bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    block-size: var(--dashboard-mobile-bar-height);
+    padding-inline: 0.8rem;
+    background: #30251e;
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(#000, 0.14);
+  }
+
+  .dashboard-menu-button {
+    display: grid;
+    place-items: center;
+    inline-size: 42px;
+    block-size: 42px;
+    flex-shrink: 0;
+    border: 1px solid rgba(#fff, 0.2);
+    border-radius: $radius-sm;
+    background: rgba(#fff, 0.08);
+    color: #fff;
+    font-size: 1.15rem;
+
+    &:hover {
+      background: rgba(#fff, 0.16);
+    }
+  }
+
+  .dashboard-mobile-bar .dashboard-menu-button[aria-expanded='true'] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .dashboard-drawer[open] {
+    position: fixed;
+    inset: auto;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: block;
+    inline-size: min(19rem, calc(100% - 3rem));
+    block-size: 100%;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    border: 0;
+    background: #30251e;
+    box-shadow: -12px 0 32px rgba(#000, 0.22);
+    animation: dashboard-drawer-enter 0.2s ease-out;
+  }
+
+  .dashboard-drawer::backdrop {
+    background: rgba(#211912, 0.52);
+  }
+
+  .dashboard-rail--mobile {
+    position: relative;
+    min-block-size: 100%;
+    padding-top: 1rem;
+
+    .dashboard-brand {
+      padding-inline-end: 3rem;
+    }
+  }
+
+  .dashboard-drawer__close {
+    position: absolute;
+    inset-block-start: 0.85rem;
+    inset-inline-end: 0.85rem;
+  }
+
+  @keyframes dashboard-drawer-enter {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dashboard-drawer[open] {
+      animation: none;
+    }
+  }
+}
+.dashboard-account {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

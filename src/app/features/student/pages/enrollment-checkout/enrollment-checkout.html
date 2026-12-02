@@ -1,4 +1,4 @@
-<main class="checkout-page" dir="rtl">
+<main class="checkout-page dashboard-page" dir="rtl">
   @if (isLoading) {
     <div class="checkout-state" role="status">
       <span class="checkout-loader" aria-hidden="true"></span>
@@ -13,7 +13,8 @@
     </div>
   } @else {
     <div class="checkout-container">
-      <header class="checkout-heading">
+      <header class="checkout-heading dashboard-page-heading">
+      <span class="dashboard-page-heading__icon" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span>
         <div>
           <a [routerLink]="['/course-details', course.id]" class="back-link">
             <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>

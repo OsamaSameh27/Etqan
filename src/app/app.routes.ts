@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/Guards/auth-guard-guard';
 import { roleGuard } from './core/Guards/role-guard';
 
 export const routes: Routes = [
@@ -45,19 +44,76 @@ export const routes: Routes = [
       },
       {
         path: 'admin',
-        title: 'لوحة الإدارة | سنتر إتقان',
-        canActivate: [authGuard, roleGuard('admin')],
+        canActivateChild: [roleGuard('admin')],
         loadComponent: () =>
-          import('./features/admin-overview/admin-overview/admin-overview').then((m) => m.AdminOverview),
-      },
-      {
-        path: 'admin/teacher-requests',
-        title: 'طلبات انضمام المدرسين | سنتر إتقان',
-        canActivate: [authGuard, roleGuard('admin')],
-        loadComponent: () =>
-          import('./features/admin-overview/teacher-requests/teacher-requests').then(
-            (m) => m.TeacherRequests,
+          import('./features/admin-overview/components/admin-layout/admin-layout').then(
+            (m) => m.AdminLayout,
           ),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'لوحة الإدارة | سنتر إتقان',
+            loadComponent: () =>
+              import('./features/admin-overview/admin-overview/admin-overview').then(
+                (m) => m.AdminOverview,
+              ),
+          },
+          {
+            path: 'teachers',
+            title: 'إدارة المدرسين | سنتر إتقان',
+            loadComponent: () =>
+              import('./features/admin-overview/pages/admin-teachers/admin-teachers').then(
+                (m) => m.AdminTeachers,
+              ),
+          },
+          {
+            path: 'students',
+            title: 'الطلاب والاشتراكات | سنتر إتقان',
+            loadComponent: () =>
+              import('./features/admin-overview/pages/admin-students/admin-students').then(
+                (m) => m.AdminStudents,
+              ),
+          },
+          {
+            path: 'courses',
+            title: 'الكورسات | سنتر إتقان',
+            loadComponent: () =>
+              import('./features/admin-overview/pages/admin-courses/admin-courses').then(
+                (m) => m.AdminCourses,
+              ),
+          },
+          {
+            path: 'groups',
+            title: 'المجموعات | سنتر إتقان',
+            loadComponent: () =>
+              import('./features/admin-overview/pages/admin-groups/admin-groups').then(
+                (m) => m.AdminGroups,
+              ),
+          },
+          {
+            path: 'enrollment-requests',
+            title: 'طلبات الاشتراك | سنتر إتقان',
+            loadComponent: () =>
+              import('./features/admin-overview/pages/admin-enrollment-requests/admin-enrollment-requests')
+                .then((m) => m.AdminEnrollmentRequests),
+          },
+          {
+            path: 'audit-log',
+            title: 'سجل العمليات | سنتر إتقان',
+            loadComponent: () =>
+              import('./features/admin-overview/pages/admin-audit-log/admin-audit-log')
+                .then((m) => m.AdminAuditLog),
+          },
+          {
+            path: 'teacher-requests',
+            title: 'طلبات انضمام المدرسين | سنتر إتقان',
+            loadComponent: () =>
+              import('./features/admin-overview/teacher-requests/teacher-requests').then(
+                (m) => m.TeacherRequests,
+              ),
+          },
+        ],
       },
     ],
   },

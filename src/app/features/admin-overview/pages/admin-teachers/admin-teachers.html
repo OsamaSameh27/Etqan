@@ -1,0 +1,123 @@
+<section class="academic-page" aria-labelledby="admin-teachers-title">
+  <header class="academic-heading">
+    <span class="academic-heading__icon" aria-hidden="true"
+      ><i class="fa-solid fa-chalkboard-user"></i
+    ></span>
+    <div>
+      <h1 id="admin-teachers-title">إدارة المدرسين</h1>
+      <p>ابحث في حسابات المدرسين المسجّلين، وراجع بيانات التواصل والكورسات.</p>
+    </div>
+    <a routerLink="/dashboard/admin/teacher-requests" class="academic-refresh">
+      طلبات الانضمام <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </a>
+  </header>
+
+  @if (loading()) {
+    <p class="academic-state" role="status">جاري تحميل المدرسين…</p>
+  } @else if (loadError()) {
+    <div class="academic-state" role="alert">
+      <p>تعذر تحميل المدرسين.</p>
+      <button type="button" class="btn btn-primary-custom" (click)="loadTeachers()">
+        إعادة المحاولة
+      </button>
+    </div>
+  } @else {
+    <div
+      class="academic-filters academic-filters--two"
+      role="group"
+      aria-label="بحث وفلترة المدرسين"
+    >
+      <label>
+        البحث بالاسم
+        <input
+          #search
+          type="search"
+          class="form-control"
+          placeholder="اكتب اسم المدرس…"
+          [value]="searchTerm()"
+          (input)="searchTerm.set(search.value)"
+        />
+      </label>
+      <label>
+        المادة
+        <select
+          #subject
+          class="form-select"
+          [value]="selectedSubject()"
+          (change)="selectedSubject.set(subject.value)"
+        >
+          <option value="">كل المواد</option>
+          @for (item of subjects(); track item) {
+            <option [value]="item">{{ item }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <div class="academic-results">
+      <p aria-live="polite">
+        <strong>{{ filteredTeachers().length }}</strong> المدرسون المعروضون
+      </p>
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-link" (click)="clearFilters()">مسح الفلاتر</button>
+      }
+    </div>
+
+    @if (filteredTeachers().length > 0) {
+      <div class="academic-table-wrap" role="region" aria-label="جدول المدرسين" tabindex="0">
+        <table class="academic-table" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col">المدرس</th>
+              <th scope="col">المادة والصفوف</th>
+              <th scope="col">التواصل</th>
+              <th scope="col">الكورسات</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (teacher of filteredTeachers(); track teacher.id) {
+              <tr role="row">
+                <th scope="row" role="rowheader">
+                  <div class="teacher-identity">
+                    @if (teacher.image) {
+                      <img [src]="teacher.image" alt="" width="42" height="42" loading="lazy" />
+                    } @else {
+                      <span class="teacher-avatar" aria-hidden="true">
+                        <i class="fa-solid fa-user"></i>
+                      </span>
+                    }
+                    <span>{{ teacher.name }}</span>
+                  </div>
+                </th>
+                <td role="cell" data-label="المادة والصفوف">
+                  <strong>{{ teacher.subject || 'غير محددة' }}</strong>
+                  <small>{{ teacher.grades?.join('، ') || 'الصفوف غير محددة' }}</small>
+                </td>
+                <td role="cell" data-label="التواصل">
+                  <bdi>{{ teacher.email || '—' }}</bdi>
+                  <small
+                    ><bdi>{{ teacher.phone || '—' }}</bdi></small
+                  >
+                </td>
+                <td role="cell" data-label="الكورسات" class="academic-cell-wide">
+                  <a
+                    routerLink="/all-courses"
+                    [queryParams]="{ teacher: teacher.id }"
+                    [attr.aria-label]="'عرض كورسات ' + teacher.name"
+                  >
+                    عرض الكورسات
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="academic-state">
+        <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+        <p>{{ hasFilters() ? 'مفيش مدرسين مطابقين للبحث.' : 'لا توجد حسابات مدرسين حاليًا.' }}</p>
+      </div>
+    }
+  }
+</section>

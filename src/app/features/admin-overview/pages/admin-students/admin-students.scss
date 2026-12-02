@@ -1,0 +1,15 @@
+@use '../../../../../styles/variables.scss' as *;
+
+.student-enrollments {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 0.4rem 0.65rem;
+    border-inline-start: 2px solid $secondary;
+    background: $background;
+  }
+}

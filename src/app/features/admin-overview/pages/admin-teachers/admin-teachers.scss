@@ -1,0 +1,23 @@
+@use '../../../../../styles/variables.scss' as *;
+
+.teacher-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+
+  img,
+  .teacher-avatar {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+}
+
+.teacher-avatar {
+  display: grid;
+  place-items: center;
+  background: $background;
+  color: $primary;
+}

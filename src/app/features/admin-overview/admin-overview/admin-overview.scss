@@ -1,108 +1,150 @@
 @use '../../../../styles/variables.scss' as *;
 
-.admin-hub {
-  display: grid;
-  grid-template-columns: 14rem minmax(0, 1fr);
-  min-height: 100vh;
-  background: #f7f4ef;
-  color: $text-dark;
-}
-
-.admin-rail {
-  padding: 1.5rem 1rem;
-  background: #30251e;
-  color: #fff;
-
-  a { color: inherit; text-decoration: none; }
-
-  nav {
-    display: grid;
-    gap: .3rem;
-    margin-top: 2rem;
-
-    a { display: flex; align-items: center; gap: .65rem; padding: .7rem; border-radius: $radius-sm; }
-    a:hover, .admin-rail__active { background: rgba(#fff, .12); }
-    i { color: $secondary; }
-  }
-}
-
-.admin-brand {
-  display: flex;
-  align-items: center;
-  gap: .7rem;
-  padding: .35rem;
-
-  small { display: block; color: #e2cdc0; }
-}
-
-.admin-brand__icon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: $radius-sm;
-  background: $secondary;
-  color: #30251e;
-}
-
-.admin-workspace {
-  width: 100%;
-  max-width: 92rem;
-  padding: clamp(1rem, 4vw, 3rem);
-  margin-inline: auto;
-
-  h1 { margin: 0 0 .4rem; font-size: clamp(1.65rem, 3.5vw, 2.5rem); font-weight: 800; }
-  h2 { margin: 0 0 .8rem; font-size: 1.2rem; font-weight: 800; }
-  p { margin: 0; color: $text-light; }
-}
-
-.admin-heading, .admin-review {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.admin-heading { margin-bottom: 2rem; }
-
-.admin-refresh {
-  padding: .65rem .9rem;
-  border: 1px solid $border-color;
-  border-radius: $radius-sm;
-  background: #fff;
-  color: $primary-dark;
-  font-weight: 700;
+.admin-workspace h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
 }
 
 .admin-notice {
-  padding: .65rem .85rem;
-  margin-bottom: .8rem !important;
+  padding: 0.65rem 0.85rem;
+  margin: 0.75rem 0;
   border-inline-start: 3px solid $secondary;
   background: #fff;
 }
 
 .metrics-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr));
-  gap: .8rem;
-  margin-bottom: 1.75rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin: 0.85rem 0 1.5rem;
 }
 
-.metric-tile, .admin-review {
-  padding: 1.15rem;
+.metric-tile,
+.overview-panel {
+  min-width: 0;
+  padding: clamp(0.75rem, 2vw, 1.25rem);
   border: 1px solid $border-color;
   border-radius: $radius-lg;
   background: #fff;
+  box-shadow: $shadow-sm;
 }
 
 .metric-tile {
-  i { color: $primary; margin-bottom: .7rem; }
-  dt { color: $text-light; font-size: .84rem; }
-  dd { margin: .2rem 0 0; font-size: 1.9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  dt {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  dt i {
+    color: $primary;
+  }
+  dd {
+    margin: 0.35rem 0 0;
+  }
+  dd strong {
+    font-size: clamp(1.6rem, 3vw, 2.1rem);
+    font-variant-numeric: tabular-nums;
+  }
+  a {
+    display: block;
+    margin-block-start: 0.35rem;
+  }
 }
 
-@media (max-width: 767px) {
-  .admin-hub { grid-template-columns: 1fr; }
-  .admin-rail nav { display: flex; flex-wrap: wrap; margin-top: .65rem; }
+.metric-tile a,
+.overview-panel a {
+  color: $primary-dark;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.overview-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.overview-panel {
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block-end: 1rem;
+  }
+  p,
+  small {
+    color: $text-light;
+  }
+  p {
+    margin-block-end: 0;
+  }
+  progress {
+    display: block;
+    width: 100%;
+    accent-color: $primary;
+  }
+}
+
+.overview-percent {
+  display: block;
+  margin-block: 0.25rem;
+  color: $primary-dark;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-capacity {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 1rem 0;
+  div {
+    padding: 0.65rem;
+    border-radius: $radius-sm;
+    background: $background;
+  }
+  dt {
+    font-size: 0.85rem;
+  }
+  dd {
+    margin: 0.2rem 0 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+}
+
+.overview-activity {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.55rem;
+    padding: 0.7rem 0;
+  }
+  li + li {
+    border-top: 1px solid $border-color;
+  }
+  li > :last-child {
+    text-align: end;
+  }
+  small {
+    display: block;
+    margin-block-start: 0.2rem;
+  }
+}
+
+@container academic (max-width: 53rem) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .overview-panels {
+    grid-template-columns: 1fr;
+  }
 }

@@ -1,59 +1,117 @@
-<main class="admin-hub" dir="rtl">
-  <aside class="admin-rail" aria-label="تنقّل الإدارة">
-    <a routerLink="/dashboard/admin" class="admin-brand">
-      <span class="admin-brand__icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
-      <span><strong>سنتر إتقان</strong><small>إدارة المنصة</small></span>
-    </a>
+<section class="academic-page admin-workspace" aria-labelledby="admin-overview-title">
+  <header class="academic-heading">
+    <span class="academic-heading__icon" aria-hidden="true"
+      ><i class="fa-solid fa-table-cells-large"></i
+    ></span>
+    <div>
+      <h1 id="admin-overview-title">لوحة إدارة السنتر</h1>
+      <p>تابع التسجيلات والطلبات وإشغال مجموعات سنتر إتقان.</p>
+    </div>
+    <button type="button" class="academic-refresh" [disabled]="loading()" (click)="loadCounts()">
+      <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+      {{ loading() ? 'جاري التحديث…' : 'تحديث الأرقام' }}
+    </button>
+  </header>
 
-    <nav aria-label="صفحات الإدارة">
-      <a routerLink="/dashboard/admin" class="admin-rail__active" aria-current="page">
-        <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i> نظرة عامة
-      </a>
-      <a routerLink="/dashboard/admin/teacher-requests">
-        <i class="fa-solid fa-user-check" aria-hidden="true"></i> طلبات المدرسين
-      </a>
-      <a routerLink="/">
-        <i class="fa-solid fa-house" aria-hidden="true"></i> الموقع الرئيسي
-      </a>
-    </nav>
-  </aside>
-
-  <div class="admin-workspace">
-    <header class="admin-heading">
-      <div>
-        <h1>لوحة إدارة السنتر</h1>
-        <p>تابع بيانات المنصة وراجع طلبات انضمام المدرسين.</p>
-      </div>
-      <button type="button" class="admin-refresh" [disabled]="loading()" (click)="loadCounts()">
-        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
-        {{ loading() ? 'جاري التحديث…' : 'تحديث الأرقام' }}
-      </button>
-    </header>
-
-    <section aria-labelledby="platform-overview-title" [attr.aria-busy]="loading()">
-      <h2 id="platform-overview-title">نظرة عامة</h2>
-      @if (loadError()) {
-        <p class="admin-notice" role="status">تعذر تحميل بعض الأرقام. جرّب تحديثها مرة تانية.</p>
+  <section aria-labelledby="platform-overview-title" [attr.aria-busy]="loading()">
+    <h2 id="platform-overview-title">نظرة عامة</h2>
+    @if (loadError()) {
+      <p class="admin-notice" role="status">تعذر تحميل بعض الأرقام. جرّب تحديثها مرة تانية.</p>
+    }
+    <dl class="metrics-grid">
+      @for (metric of metrics; track metric.label; let index = $index) {
+        <div class="metric-tile">
+          <dt>
+            <i class="fa-solid" [class]="metric.icon" aria-hidden="true"></i> {{ metric.label }}
+          </dt>
+          <dd>
+            <strong>{{ counts()[index] ?? '—' }}</strong>
+            @if (metric.route; as route) {
+              <a
+                [routerLink]="route"
+                [queryParams]="metric.params"
+                [attr.aria-label]="'عرض ' + metric.label"
+              >
+                عرض التفاصيل <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+              </a>
+            }
+          </dd>
+        </div>
       }
-      <dl class="metrics-grid">
-        @for (metric of metrics; track metric.label; let index = $index) {
-          <div class="metric-tile">
-            <i class="fa-solid" [class]="metric.icon" aria-hidden="true"></i>
-            <dt>{{ metric.label }}</dt>
-            <dd>{{ counts()[index] ?? '—' }}</dd>
-          </div>
+    </dl>
+  </section>
+
+  <div class="overview-panels">
+    <section class="overview-panel" aria-labelledby="occupancy-title" [attr.aria-busy]="loading()">
+      <header>
+        <h2 id="occupancy-title">إشغال المجموعات</h2>
+        <a routerLink="/dashboard/admin/groups">عرض المجموعات</a>
+      </header>
+      @if (occupancy(); as seats) {
+        @if (seats.measured) {
+          <strong class="overview-percent"
+            ><bdi>{{ seats.percent }}%</bdi></strong
+          >
+          <progress
+            [value]="seats.occupied"
+            [max]="seats.capacity"
+            aria-label="نسبة إشغال مقاعد المجموعات"
+          ></progress>
+          <dl class="overview-capacity">
+            <div>
+              <dt>المقاعد المشغولة</dt>
+              <dd>{{ seats.occupied }} / {{ seats.capacity }}</dd>
+            </div>
+            <div>
+              <dt>مجموعات مكتملة</dt>
+              <dd>{{ seats.full }}</dd>
+            </div>
+          </dl>
+          @if (seats.measured < seats.total) {
+            <p>
+              الحساب مبني على {{ seats.measured }} من {{ seats.total }} مجموعات لها بيانات سعة
+              وتسجيل.
+            </p>
+          }
+        } @else {
+          <p>لسه مفيش مجموعات فيها بيانات سعة وتسجيل كافية.</p>
         }
-      </dl>
+      } @else {
+        <p>{{ loading() ? 'جاري تحميل بيانات الإشغال…' : 'تعذر تحميل بيانات الإشغال.' }}</p>
+      }
     </section>
 
-    <section class="admin-review" aria-labelledby="admin-review-title">
-      <div>
-        <h2 id="admin-review-title">مراجعة المدرسين</h2>
-        <p>راجع بيانات المتقدّمين وسجّل قرار القبول أو الرفض أو طلب التعديل.</p>
-      </div>
-      <a routerLink="/dashboard/admin/teacher-requests" class="btn btn-primary-custom">
-        فتح طلبات الانضمام <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>
-      </a>
+    <section
+      class="overview-panel"
+      aria-labelledby="recent-requests-title"
+      [attr.aria-busy]="loading()"
+    >
+      <header>
+        <h2 id="recent-requests-title">أحدث طلبات الاشتراك</h2>
+        <a routerLink="/dashboard/admin/enrollment-requests">كل الطلبات</a>
+      </header>
+      @if (recentRequests(); as requests) {
+        <ul class="overview-activity">
+          @for (request of requests; track request.id) {
+            <li>
+              <div>
+                <strong>{{ request.studentName || 'طالب' }}</strong>
+                <small>{{ request.courseTitle || 'كورس غير محدد' }}</small>
+              </div>
+              <div>
+                <span class="academic-badge" [attr.data-status]="request.status">{{
+                  statusLabels[request.status] || 'غير محددة'
+                }}</span>
+                <small>{{ (request.submittedAt | date: 'dd/MM/yyyy') ?? '—' }}</small>
+              </div>
+            </li>
+          } @empty {
+            <li>لسه مفيش طلبات اشتراك.</li>
+          }
+        </ul>
+      } @else {
+        <p>{{ loading() ? 'جاري تحميل الطلبات…' : 'تعذر تحميل أحدث الطلبات.' }}</p>
+      }
     </section>
   </div>
-</main>
+</section>
