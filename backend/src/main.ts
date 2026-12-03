@@ -10,4 +10,4 @@ async function bootstrap() {
   app.enableCors({ origin: allowedOrigins });
   await app.listen(process.env.PORT ?? 3000);
 }
-await bootstrap();
+void bootstrap();
