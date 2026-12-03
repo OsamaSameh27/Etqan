@@ -8,6 +8,7 @@ import {
   StreamableFile,
   NotFoundException,
   ConflictException,
+  Delete,
   Query,
   ExecutionContext,
   ForbiddenException,
@@ -124,6 +125,44 @@ export class CourseMaterialsController {
     return new StreamableFile(Buffer.from(await result.data.arrayBuffer()), { type: 'application/pdf' });
   }
 
+  @Delete(':id')
+  async remove(@Req() req: TeacherRequest, @Param('courseId') courseId: string, @Param('id') id: string) {
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) throw new NotFoundException('الملف غير متاح.');
+    const ref = db.collection('courseMaterials').doc(id);
+    const initial = await ref.get();
+    const initialData = initial.data();
+    if (!initialData || initialData.courseId !== courseId || initialData.teacherId !== req.teacherUid) {
+      throw new NotFoundException('الملف غير متاح.');
+    }
+    if (initialData.status !== 'ready') throw new ConflictException('لا يمكن حذف الملف أثناء عملية الرفع.');
+
+    await db.runTransaction(async (tx) => {
+      const current = await tx.get(ref);
+      const data = current.data();
+      if (!data || data.courseId !== courseId || data.teacherId !== req.teacherUid || data.status !== 'ready') {
+        throw new ConflictException('الملف تغير أثناء الحذف. حدّث القائمة وحاول مرة أخرى.');
+      }
+      tx.update(ref, { status: 'deleting' });
+    });
+
+    const url = process.env.SUPABASE_URL;
+    const secret = process.env.SUPABASE_SECRET_KEY;
+    if (!url || !secret) {
+      await ref.update({ status: 'ready' });
+      throw new InternalServerErrorException('إعدادات التخزين غير مكتملة.');
+    }
+
+    const storage = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+    const storagePath = `${req.teacherUid}/${courseId}/${id}.pdf`;
+    const { error } = await storage.storage.from(bucket).remove([storagePath]);
+    if (error && !/not found|does not exist/i.test(error.message)) {
+      await ref.update({ status: 'ready' });
+      throw new InternalServerErrorException('تعذر حذف الملف من مساحة التخزين.');
+    }
+
+    await ref.delete();
+    return { deleted: true };
+  }
   @Post(':uploadId/cancel')
   async cancel(@Req() req: TeacherRequest, @Param('courseId') courseId: string, @Param('uploadId') id: string) {
     if (!/^[a-f0-9-]{36}$/.test(id)) throw new BadRequestException('معرف الرفع غير صالح.');

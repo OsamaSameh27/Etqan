@@ -2,6 +2,7 @@ import { Component, ElementRef, OnDestroy, inject, input, signal, viewChild } fr
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthServices } from '../../../features/auth/services/auth.services';
 import { BACKEND_BASE_URL } from '../../services/backend-url';
+import { Alerts } from '../../utils/alerts';
 
 interface Material {
   id: string;
@@ -25,6 +26,7 @@ export class CourseMaterials implements OnDestroy {
   private objectUrl = '';
   readonly files = signal<Material[]>([]);
   readonly busy = signal(false);
+  readonly deletingId = signal<string | null>(null);
   readonly error = signal('');
   readonly preview = signal<SafeResourceUrl | null>(null);
   readonly title = signal('');
@@ -32,10 +34,11 @@ export class CourseMaterials implements OnDestroy {
     dateStyle: 'long', timeStyle: 'short', timeZone: 'Africa/Cairo',
   });
 
-  private async request(path: string, signal: AbortSignal) {
+  private async request(path: string, signal: AbortSignal, method = 'GET') {
     const user = await this.auth.getCurrentUser();
     if (!user) throw new Error('سجّل الدخول أولًا.');
     const response = await fetch(BACKEND_BASE_URL + '/courses/' + encodeURIComponent(this.courseId()) + '/materials' + path, {
+      method,
       headers: { Authorization: 'Bearer ' + await user.getIdToken() }, signal, cache: 'no-store',
     });
     if (!response.ok) {
@@ -88,6 +91,19 @@ export class CourseMaterials implements OnDestroy {
     });
   }
 
+  async deleteFile(file: Material) {
+    if (!this.teacher() || this.busy()) return;
+    const confirmed = await Alerts.confirm('حذف الملف؟', `سيتم حذف «${file.title}» من التخزين ومن قائمة ملفات الكورس.`);
+    if (!confirmed) return;
+
+    this.deletingId.set(file.id);
+    await this.run(async (signal) => {
+      await this.request('/' + encodeURIComponent(file.id), signal, 'DELETE');
+      this.files.update((items) => items.filter((item) => item.id !== file.id));
+      Alerts.success('تم حذف الملف', 'تم حذف الملف وبياناته من قائمة الكورس.');
+    });
+    this.deletingId.set(null);
+  }
   clearPreview() {
     this.preview.set(null);
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);

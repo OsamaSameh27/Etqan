@@ -23,6 +23,7 @@
         <div class="lesson-actions">
           <button type="button" class="dashboard-action dashboard-action--primary" [disabled]="busy()" (click)="read(file, false)">فتح</button>
           <button type="button" class="dashboard-action dashboard-action--secondary" [disabled]="busy()" (click)="read(file, true)">تحميل</button>
+          @if (teacher()) { <button type="button" class="dashboard-action dashboard-action--danger" [disabled]="busy()" (click)="deleteFile(file)">{{ deletingId() === file.id ? 'جاري الحذف…' : 'حذف' }}</button> }
         </div>
       </article>
     } @empty {
