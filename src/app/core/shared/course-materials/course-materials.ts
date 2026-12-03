@@ -27,6 +27,8 @@ export class CourseMaterials implements OnDestroy {
   readonly files = signal<Material[]>([]);
   readonly busy = signal(false);
   readonly deletingId = signal<string | null>(null);
+  readonly pendingDelete = signal<Material | null>(null);
+  readonly deleteError = signal('');
   readonly error = signal('');
   readonly preview = signal<SafeResourceUrl | null>(null);
   readonly title = signal('');
@@ -91,25 +93,47 @@ export class CourseMaterials implements OnDestroy {
     });
   }
 
-  async deleteFile(file: Material) {
-    if (!this.teacher() || this.busy()) return;
-    const dialog = this.dialog().nativeElement;
-    dialog.close();
-    let confirmed = false;
-    try {
-      confirmed = await Alerts.confirm('حذف الملف؟', `سيتم حذف «${file.title}» من التخزين ومن قائمة ملفات الكورس.`);
-    } finally {
-      if (!dialog.open) dialog.showModal();
-    }
-    if (!confirmed) return;
+  askDelete(file: Material) {
+    if (!this.teacher() || this.busy() || this.deletingId()) return;
+    this.deleteError.set('');
+    this.pendingDelete.set(file);
+  }
 
+  cancelDelete() {
+    if (this.deletingId()) return;
+    this.pendingDelete.set(null);
+    this.deleteError.set('');
+  }
+
+  onDialogCancel(event: Event) {
+    if (this.deletingId()) event.preventDefault();
+  }
+
+  async confirmDelete() {
+    const file = this.pendingDelete();
+    if (!file || this.deletingId()) return;
+
+    this.controller?.abort();
+    const controller = new AbortController();
+    this.controller = controller;
     this.deletingId.set(file.id);
-    await this.run(async (signal) => {
-      await this.request('/' + encodeURIComponent(file.id), signal, 'DELETE');
+    this.busy.set(true);
+    this.deleteError.set('');
+    try {
+      await this.request('/' + encodeURIComponent(file.id), controller.signal, 'DELETE');
       this.files.update((items) => items.filter((item) => item.id !== file.id));
-      Alerts.success('تم حذف الملف', 'تم حذف الملف وبياناته من قائمة الكورس.');
-    });
-    this.deletingId.set(null);
+      this.pendingDelete.set(null);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        this.deleteError.set(error instanceof Error ? error.message : 'تعذر حذف الملف. حاول مرة أخرى.');
+      }
+    } finally {
+      if (this.controller === controller) {
+        this.controller = undefined;
+        this.busy.set(false);
+      }
+      this.deletingId.set(null);
+    }
   }
   clearPreview() {
     this.preview.set(null);
@@ -119,6 +143,8 @@ export class CourseMaterials implements OnDestroy {
 
   reset() {
     this.controller?.abort();
+    this.pendingDelete.set(null);
+    this.deleteError.set('');
     this.clearPreview();
   }
 
