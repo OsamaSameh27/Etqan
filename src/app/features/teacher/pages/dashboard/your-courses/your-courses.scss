@@ -4,8 +4,16 @@
 .your-courses-page {
   min-height: calc(100vh - 72px);
   background: $background;
-  padding: 24px 0;
+  padding: 14px clamp(12px, 2vw, 28px);
   font-family: 'Cairo', sans-serif;
+}
+
+.your-courses-page > .container-fluid {
+  padding-inline: 0;
+}
+
+.your-courses-page .row {
+  margin-inline: 0;
 }
 
 .page-title {
@@ -198,7 +206,7 @@
 
 @media (max-width: 767px) {
   .your-courses-page {
-    padding: 16px 0;
+    padding: 12px 10px;
   }
 
   .page-title {
