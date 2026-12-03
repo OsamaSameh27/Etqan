@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { AuthServices } from '../../features/auth/services/auth.services';
+import { BACKEND_BASE_URL } from './backend-url';
 
 export interface AssistantGroup {
   id: string;
@@ -110,7 +111,7 @@ export interface AttendanceHistoryResult {
 @Injectable({ providedIn: 'root' })
 export class AssistantApi {
   private readonly auth = inject(AuthServices);
-  private readonly baseUrl = 'http://localhost:3000/assistants';
+  private readonly baseUrl = BACKEND_BASE_URL + '/assistants';
 
   list() {
     return this.request<{ groups: AssistantGroup[]; assistants: AssistantAccount[] }>('');

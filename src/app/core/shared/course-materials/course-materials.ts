@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnDestroy, inject, input, signal, viewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthServices } from '../../../features/auth/services/auth.services';
+import { BACKEND_BASE_URL } from '../../services/backend-url';
 
 interface Material {
   id: string;
@@ -34,7 +35,7 @@ export class CourseMaterials implements OnDestroy {
   private async request(path: string, signal: AbortSignal) {
     const user = await this.auth.getCurrentUser();
     if (!user) throw new Error('سجّل الدخول أولًا.');
-    const response = await fetch('http://localhost:3000/courses/' + encodeURIComponent(this.courseId()) + '/materials' + path, {
+    const response = await fetch(BACKEND_BASE_URL + '/courses/' + encodeURIComponent(this.courseId()) + '/materials' + path, {
       headers: { Authorization: 'Bearer ' + await user.getIdToken() }, signal, cache: 'no-store',
     });
     if (!response.ok) {

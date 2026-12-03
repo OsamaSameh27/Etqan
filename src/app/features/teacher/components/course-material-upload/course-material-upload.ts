@@ -1,6 +1,7 @@
 import { Component, ElementRef, HostListener, inject, input, signal, viewChild } from '@angular/core';
 import { AuthServices } from '../../../auth/services/auth.services';
 import { Addgroupservice } from '../../services/addgroupservice';
+import { BACKEND_BASE_URL } from '../../../../core/services/backend-url';
 
 @Component({
   selector: 'app-course-material-upload',
@@ -36,7 +37,7 @@ export class CourseMaterialUpload {
   }
 
   private get endpoint() {
-    return 'http://localhost:3000/courses/' + encodeURIComponent(this.courseId()) + '/materials';
+    return BACKEND_BASE_URL + '/courses/' + encodeURIComponent(this.courseId()) + '/materials';
   }
 
   async cancelUpload() {
