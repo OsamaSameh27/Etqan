@@ -1,5 +1,5 @@
 import { Controller, Get, Headers, UnauthorizedException } from '@nestjs/common';
-import { initializeApp } from 'firebase-admin/app';
+import { applicationDefault, cert, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 
 const projectId = process.env.FIREBASE_PROJECT_ID;
@@ -8,7 +8,12 @@ if (!projectId) {
   throw new Error('FIREBASE_PROJECT_ID is required');
 }
 
-export const firebaseApp = initializeApp({ projectId });
+const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+const credential = serviceAccountJson
+  ? cert(JSON.parse(serviceAccountJson))
+  : applicationDefault();
+
+export const firebaseApp = initializeApp({ projectId, credential });
 
 
 
