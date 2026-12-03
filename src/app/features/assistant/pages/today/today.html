@@ -1,0 +1,84 @@
+<app-dashboard-shell area="assistant">
+  <section class="dashboard-page dashboard-lesson-page" dir="rtl">
+    <header class="dashboard-page-heading">
+      <span class="dashboard-page-heading__icon" aria-hidden="true">
+        <i class="fa-solid fa-calendar-day"></i>
+      </span>
+      <div>
+        <h1>حصص اليوم</h1>
+        @if (date()) {
+          <p>
+            <bdi>{{ date() }}</bdi> · توقيت القاهرة
+          </p>
+        }
+      </div>
+      <button
+        class="dashboard-action dashboard-page-heading__refresh"
+        type="button"
+        [disabled]="loading()"
+        (click)="load()"
+      >
+        تحديث
+      </button>
+    </header>
+
+    @if (loading()) {
+      <div class="dashboard-loading lesson-loading" role="status">
+        <span class="spinner-border" aria-hidden="true"></span> جاري تحميل الحصص…
+      </div>
+    } @else if (error()) {
+      <p class="alert alert-danger" role="alert">{{ error() }}</p>
+    } @else {
+      <div class="lesson-grid">
+        @for (lesson of lessons(); track lesson.groupId) {
+          <article class="dashboard-panel lesson-panel lesson-tile">
+            <header class="lesson-section-heading">
+              <div>
+                <h2>{{ lesson.name }}</h2>
+                <p class="text-muted mb-0">
+                  الساعة <bdi>{{ lesson.time }}</bdi>
+                </p>
+              </div>
+              <span
+                class="lesson-badge"
+                [attr.data-tone]="
+                  lesson.cancelled
+                    ? 'absent'
+                    : lesson.finalized || lesson.state === 'open'
+                      ? 'present'
+                      : null
+                "
+              >
+                {{
+                  lesson.cancelled
+                    ? 'الحصة ملغاة'
+                    : lesson.finalized
+                      ? 'تم اعتماد الحضور'
+                      : labels[lesson.state]
+                }}
+              </span>
+            </header>
+            @if (!lesson.cancelled) {
+              <p class="text-muted">
+                تسجيل الحضور من <bdi>{{ lesson.opensAt }}</bdi> لحد <bdi>{{ lesson.closesAt }}</bdi>
+              </p>
+              <div>
+                <a
+                  class="dashboard-action dashboard-action--primary"
+                  [routerLink]="['/dashboard/assistant/attendance', lesson.groupId, lesson.date]"
+                >
+                  فتح كشف الحضور
+                </a>
+              </div>
+            }
+          </article>
+        } @empty {
+          <div class="dashboard-panel dashboard-empty lesson-empty">
+            <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+            <strong>مفيش حصص مجدولة لمجموعاتك النهارده</strong>
+          </div>
+        }
+      </div>
+    }
+  </section>
+</app-dashboard-shell>

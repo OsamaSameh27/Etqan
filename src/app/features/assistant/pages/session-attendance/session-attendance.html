@@ -1,0 +1,149 @@
+<app-dashboard-shell area="assistant">
+  <section class="dashboard-page dashboard-lesson-page" dir="rtl">
+    <header class="dashboard-page-heading">
+      <span class="dashboard-page-heading__icon" aria-hidden="true">
+        <i class="fa-solid fa-clipboard-check"></i>
+      </span>
+      <div>
+        <h1>تسجيل حضور الحصة</h1>
+        @if (lesson(); as current) {
+          <p>
+            {{ current.name }} · الساعة <bdi>{{ current.time }}</bdi>
+          </p>
+        }
+      </div>
+      <a class="dashboard-action dashboard-page-heading__refresh" routerLink="/dashboard/assistant">
+        حصص اليوم
+      </a>
+    </header>
+
+    @if (error()) {
+      <p class="alert alert-danger" role="alert">{{ error() }}</p>
+    }
+    @if (notice()) {
+      <p class="alert alert-success" role="status">{{ notice() }}</p>
+    }
+
+    @if (loading()) {
+      <div class="dashboard-loading lesson-loading" role="status">
+        <span class="spinner-border" aria-hidden="true"></span> جاري تحميل الكشف…
+      </div>
+    } @else if (lesson(); as current) {
+      <div class="dashboard-panel lesson-panel">
+        <strong>{{ labels[current.state] }}</strong>
+        <p class="text-muted mb-2">
+          التسجيل من <bdi>{{ current.opensAt }}</bdi> لحد <bdi>{{ current.closesAt }}</bdi>
+        </p>
+
+        @if (current.finalized) {
+          <p class="text-success mb-2">تم اعتماد الحضور والغياب.</p>
+        } @else if (current.canFinalize) {
+          <div class="mb-2">
+            <button
+              class="dashboard-action dashboard-action--danger"
+              type="button"
+              [disabled]="finalizing() || !!saving()"
+              (click)="finalize()"
+            >
+              {{ finalizing() ? 'جاري الاعتماد…' : 'قفل الحصة واعتماد الغياب' }}
+            </button>
+          </div>
+        }
+
+        <div class="row g-2">
+          <label class="col-md-6">
+            ابحث بالاسم أو آخر ٤ أرقام من التليفون
+            <input
+              #term
+              class="form-control"
+              type="search"
+              [value]="search()"
+              (input)="search.set(term.value)"
+            />
+          </label>
+
+          <div class="col-md-6 d-flex flex-wrap gap-2 align-items-end">
+            <button
+              class="dashboard-action dashboard-action--secondary"
+              type="button"
+              [attr.aria-pressed]="filter() === 'all'"
+              (click)="filter.set('all')"
+            >
+              الكل
+            </button>
+            <button
+              class="dashboard-action dashboard-action--secondary"
+              type="button"
+              [attr.aria-pressed]="filter() === 'unmarked'"
+              (click)="filter.set('unmarked')"
+            >
+              لم يُسجّل
+            </button>
+            <button
+              class="dashboard-action dashboard-action--secondary"
+              type="button"
+              [attr.aria-pressed]="filter() === 'present'"
+              (click)="filter.set('present')"
+            >
+              حاضر
+            </button>
+            <button
+              class="dashboard-action dashboard-action--secondary"
+              type="button"
+              [disabled]="!!saving() || finalizing()"
+              (click)="load()"
+            >
+              تحديث الكشف
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section class="dashboard-panel lesson-panel">
+        <header class="lesson-section-heading">
+          <h2>كشف الطلاب</h2>
+          <span class="lesson-badge"
+            ><bdi>{{ visibleStudents().length }}</bdi> طالب</span
+          >
+        </header>
+        @for (student of visibleStudents(); track student.enrollmentId) {
+          <article class="lesson-row">
+            <div>
+              <strong>{{ student.name }}</strong>
+              @if (student.phoneLast4) {
+                <small>
+                  · <bdi>{{ student.phoneLast4 }}</bdi></small
+                >
+              }
+              <p class="text-muted mb-0">اشتراك نشط</p>
+            </div>
+            @if (student.present) {
+              <span class="lesson-badge" data-tone="present">حاضر</span>
+            } @else if (student.status === 'absent') {
+              <span class="lesson-badge" data-tone="absent">غائب</span>
+            } @else if (student.status === 'excused') {
+              <span class="lesson-badge" data-tone="excused">غياب بعذر</span>
+            } @else {
+              <button
+                class="dashboard-action dashboard-action--primary"
+                type="button"
+                [disabled]="current.state !== 'open' || !!saving() || finalizing()"
+                (click)="mark(student)"
+              >
+                {{ saving() === student.enrollmentId ? 'جاري التسجيل…' : 'تسجيل حاضر' }}
+              </button>
+            }
+          </article>
+        } @empty {
+          <div class="dashboard-empty lesson-empty">
+            <strong>مفيش طلاب مطابقين للعرض الحالي</strong>
+          </div>
+        }
+      </section>
+    } @else {
+      <button class="dashboard-action dashboard-action--secondary" type="button" (click)="load()">
+        إعادة المحاولة
+      </button>
+    }
+  </section>
+</app-dashboard-shell>

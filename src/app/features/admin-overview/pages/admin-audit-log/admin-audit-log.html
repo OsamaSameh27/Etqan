@@ -56,7 +56,7 @@
         <strong>{{ rows().length }}</strong> العمليات المعروضة
       </p>
       @if (search() || action()) {
-        <button type="button" class="btn btn-link" (click)="clearFilters()">مسح الفلاتر</button>
+        <button type="button" class="dashboard-action dashboard-action--secondary" (click)="clearFilters()">مسح الفلاتر</button>
       }
     </div>
     @if (rows().length) {

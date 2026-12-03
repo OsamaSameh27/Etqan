@@ -12,4 +12,6 @@ export interface Enrollment {
   groupName: string;
   status: 'active';
   joinedAt: Timestamp;
+  paidMonths?: Record<string, true>;
+  lastPaymentRequestId?: string;
 }

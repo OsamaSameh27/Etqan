@@ -8,6 +8,7 @@ export interface Group {
   maxStudents: number;
   currentStudents?: number;
   schedule: string;
+  startMonth?: string;
   time?: string;
   location: string;
   createdAt: Timestamp;

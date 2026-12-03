@@ -1,7 +1,7 @@
 @use './../../../../../styles/variables.scss' as *;
 
 .requests-page { min-height: calc(100vh - 72px); padding: 2rem 1rem 5rem; color: $text-dark; background: $background; }
-.requests-container { max-width: 1200px; margin: 0 auto; }
+.requests-container { width: 100%; min-width: 0; }
 
 .requests-heading {
   display: flex; justify-content: space-between; align-items: end; gap: 1.5rem; margin-bottom: 1.4rem;

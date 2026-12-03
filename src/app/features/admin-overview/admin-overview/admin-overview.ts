@@ -15,6 +15,8 @@ import type {
   EnrollmentRequest,
   EnrollmentRequestStatus,
 } from '../../../core/models/enrollment-request.model';
+import { hasPaidSubscription, subscriptionMonth } from '../../../core/utils/subscription-month';
+import type { Enrollment } from '../../../core/models/enrollment.model';
 import type { Group } from '../../../core/models/group.model';
 
 interface DashboardMetric {
@@ -77,7 +79,7 @@ export class AdminOverview {
       params: { status: 'pending' },
     },
     {
-      label: 'اشتراكات نشطة',
+      label: 'اشتراكات سارية الشهر ده',
       icon: 'fa-circle-check',
       collectionName: 'enrollments',
       filter: ['status', 'active'],
@@ -163,6 +165,11 @@ export class AdminOverview {
             const source = filter
               ? query(collectionRef, where(filter[0], '==', filter[1]))
               : collectionRef;
+            if (collectionName === 'enrollments') {
+              const month = subscriptionMonth();
+              const snapshot = await getDocsFromServer(source);
+              return snapshot.docs.filter((doc) => hasPaidSubscription(doc.data() as Enrollment, month)).length;
+            }
             const snapshot = await getCountFromServer(source);
             return snapshot.data().count;
           }),

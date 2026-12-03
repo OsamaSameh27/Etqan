@@ -1,0 +1,83 @@
+@if (!open()) {
+  <button type="button" class="dashboard-action dashboard-action--secondary" (click)="show()">
+    <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+    إضافة ملف PDF
+  </button>
+}
+
+@if (success()) {
+  <p class="text-success mt-2 mb-0" role="status">{{ success() }}</p>
+}
+
+@if (open()) {
+  <form #uploadForm (submit)="submit($event, uploadForm)">
+    <fieldset [disabled]="saving()">
+      <legend class="h6 fw-bold">إضافة ملف للكورس</legend>
+
+      <label>
+        عنوان الملف
+        <input class="form-control" name="title" required maxlength="120"
+          placeholder="مثال: مراجعة الوحدة الأولى" />
+      </label>
+
+      <label>
+        مين يقدر يشوف الملف؟
+        <select #audience class="form-select" name="scope"
+          (change)="scope.set(audience.value === 'group' ? 'group' : 'course')">
+          <option value="course">كل مجموعات الكورس</option>
+          <option value="group">مجموعة معينة</option>
+        </select>
+      </label>
+
+      @if (scope() === 'group') {
+        <label>
+          المجموعة
+          <select class="form-select" name="groupId" required>
+            <option value="">اختار المجموعة</option>
+            @for (group of groups(); track group.id) {
+              <option [value]="group.id">{{ group.name }}</option>
+            }
+          </select>
+        </label>
+
+        @if (loadingGroups()) {
+          <small role="status">جاري تحميل المجموعات…</small>
+        } @else if (groupsError()) {
+          <button class="dashboard-action dashboard-action--secondary" type="button"
+            (click)="loadGroups()">إعادة تحميل المجموعات</button>
+        } @else if (!groups().length) {
+          <small>لسه مفيش مجموعات للكورس ده.</small>
+        }
+      }
+
+      <label>
+        ملف PDF · حتى ٢٥ ميجابايت
+        <input class="form-control" type="file" name="file"
+          accept=".pdf,application/pdf" required />
+      </label>
+
+      @if (error()) {
+        <p class="text-danger mb-0" role="alert">{{ error() }}</p>
+      }
+
+      <div class="lesson-actions">
+        <button type="submit" class="dashboard-action dashboard-action--primary"
+          [disabled]="scope() === 'group' && !groups().length">
+          {{ saving() ? 'جاري رفع الملف…' : 'رفع الملف' }}
+        </button>
+        <button type="button" class="dashboard-action dashboard-action--secondary"
+          (click)="open.set(false)">إلغاء</button>
+      </div>
+    </fieldset>
+  </form>
+}
+<dialog #progressDialog class="upload-progress" aria-label="تقدم رفع ملف PDF" (cancel)="$event.preventDefault()">
+  <h2>{{ percent() === 100 ? 'تم رفع الملف' : percent() === 99 ? 'جاري حفظ الملف' : 'جاري رفع ملف PDF' }}</h2>
+  <strong dir="ltr">{{ percent() }}%</strong>
+  <progress max="100" [value]="percent()" aria-label="نسبة الرفع"></progress>
+  @if (cancelError()) { <p role="alert">{{ cancelError() }}</p> }
+  <button type="button" class="dashboard-action dashboard-action--secondary"
+    [disabled]="cancelling() || percent() === 100" (click)="cancelUpload()">
+    {{ cancelling() ? 'جاري الإلغاء…' : 'إلغاء الرفع' }}
+  </button>
+</dialog>

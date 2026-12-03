@@ -7,7 +7,7 @@
   background: $background;
 
   > .container-fluid {
-    max-width: 1240px;
+    padding-inline: 0;
     margin: 0 auto;
   }
 }

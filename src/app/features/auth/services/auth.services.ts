@@ -107,7 +107,7 @@ export class AuthServices {
       });
     });
   }
-  
+
   async getSignedInRedirect(): Promise<string | null> {
     const firebaseUser = await this.getCurrentUser();
 
@@ -115,7 +115,7 @@ export class AuthServices {
 
     try {
       const profile = await this.getUserData(firebaseUser.uid);
-      
+
       if (!profile) return '/teacher-application';
 
       switch (profile?.role) {
@@ -125,6 +125,8 @@ export class AuthServices {
           return '/dashboard/teacher';
         case 'admin':
           return '/dashboard/admin';
+        case 'assistant':
+          return '/dashboard/assistant';
         default:
           return '/';
       }

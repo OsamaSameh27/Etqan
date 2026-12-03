@@ -4,8 +4,8 @@
       ><i class="fa-solid fa-clipboard-list"></i
     ></span>
     <div>
-      <h1 id="admin-enrollment-title">طلبات اشتراك الطلاب</h1>
-      <p>تابع طلبات الاشتراك وحالاتها وإيصالات الدفع.</p>
+      <h1 id="admin-enrollment-title">طلبات الاشتراك وتقرير المدفوعات</h1>
+      <p>راجع إيصالات الدفع وفلترها حسب الشهر والسنة.</p>
     </div>
     @if (!loading() && !loadError()) {
       <button type="button" class="academic-refresh" (click)="load()">
@@ -35,7 +35,7 @@
       }
     </div>
     <div
-      class="academic-filters academic-filters--two"
+      class="academic-filters"
       role="group"
       aria-label="بحث وفلترة الطلبات"
     >
@@ -64,13 +64,22 @@
           }
         </select>
       </label>
+      <label>
+        شهر الاشتراك
+        <select #monthSelect class="form-select" [value]="month()" (change)="month.set(monthSelect.value)">
+          <option value="">كل الشهور</option>
+          @for (period of months(); track period) {
+            <option [value]="period" [selected]="month() === period">{{ monthLabel(period) }}</option>
+          }
+        </select>
+      </label>
     </div>
     <div class="academic-results">
       <p aria-live="polite">
-        <strong>{{ rows().length }}</strong> الطلبات المعروضة
+        <strong>{{ rows().length }}</strong> إيصال معروض · إجمالي المعتمد <strong>{{ approvedTotal() }}</strong> جنيه
       </p>
-      @if (search() || status() || course()) {
-        <button type="button" class="btn btn-link" (click)="clearFilters()">مسح الفلاتر</button>
+      @if (search() || status() || course() || month()) {
+        <button type="button" class="dashboard-action dashboard-action--secondary" (click)="clearFilters()">مسح الفلاتر</button>
       }
     </div>
     @if (rows().length) {
@@ -81,8 +90,9 @@
               <th scope="col">الطالب</th>
               <th scope="col">الكورس والمجموعة</th>
               <th scope="col">الحالة</th>
+              <th scope="col">شهر الاشتراك</th>
               <th scope="col">الدفع</th>
-              <th scope="col">تاريخ الإرسال</th>
+              <th scope="col">تاريخ الإرسال والمراجعة</th>
             </tr>
           </thead>
           <tbody role="rowgroup">
@@ -108,6 +118,12 @@
                     <small>{{ row.rejectionReason }}</small>
                   }
                 </td>
+                <td role="cell" data-label="شهر الاشتراك">
+                  {{ monthLabel(row.period) }}
+                  @if (row.inferredPeriod && row.period) {
+                    <small>حسب تاريخ إرسال الطلب القديم</small>
+                  }
+                </td>
                 <td role="cell" data-label="الدفع">
                   {{ row.amount }} جنيه
                   <small>{{
@@ -124,8 +140,11 @@
                     >
                   }
                 </td>
-                <td role="cell" data-label="تاريخ الإرسال">
+                <td role="cell" data-label="تاريخ الإرسال والمراجعة">
                   {{ (row.submittedAt | date: 'dd/MM/yyyy hh:mm a') ?? '—' }}
+                  @if (row.reviewTime) {
+                    <small>المراجعة {{ row.reviewTime | date: 'dd/MM/yyyy hh:mm a' }}</small>
+                  }
                 </td>
               </tr>
             }
@@ -137,7 +156,7 @@
         <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
         <p>
           {{
-            search() || status() || course()
+            search() || status() || course() || month()
               ? 'مفيش طلبات مطابقة للفلاتر الحالية.'
               : 'لسه مفيش طلبات اشتراك.'
           }}

@@ -1,3 +1,4 @@
+import { requestSubscriptionMonth, subscriptionMonthLabel } from '../../../../core/utils/subscription-month';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Unsubscribe } from 'firebase/firestore';
@@ -18,6 +19,10 @@ type RequestFilter = 'all' | EnrollmentRequestStatus;
   styleUrl: './enrollment-requests.scss',
 })
 export class EnrollmentRequests {
+  paymentMonthLabel(request: EnrollmentRequest) {
+    return subscriptionMonthLabel(requestSubscriptionMonth(request));
+  }
+
   private authService = inject(AuthServices);
   private enrollmentService = inject(EnrollmentService);
   private cdr = inject(ChangeDetectorRef);

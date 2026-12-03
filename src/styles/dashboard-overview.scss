@@ -46,6 +46,41 @@
   transition: $transition;
   white-space: nowrap;
 
+  border: 1px solid transparent;
+
+  &:disabled {
+    opacity: .58;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+
+  &--secondary {
+    color: $primary-dark;
+    background: $background;
+    border-color: #dfccba;
+
+    &:hover {
+      color: $primary-dark;
+      background: #f4e7da;
+      border-color: #bb9979;
+    }
+  }
+
+  &--danger {
+    color: #973b3b;
+    background: #fff4f1;
+    border-color: #e9c1b8;
+
+    &:hover {
+      color: #802d2d;
+      background: #fbe6e0;
+    }
+  }
+
   &--primary {
     color: #fff;
     background: linear-gradient(135deg, $primary, $primary-dark);
@@ -562,6 +597,177 @@
     font-weight: 800;
     text-decoration: none;
   }
+}
+
+.lesson-panel {
+  margin-block-end: 1rem;
+
+  > :last-child {
+    margin-block-end: 0;
+  }
+}
+
+.lesson-loading {
+  min-block-size: 7rem;
+}
+
+.lesson-controls,
+.lesson-actions,
+.lesson-section-heading,
+.lesson-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem .9rem;
+}
+
+.lesson-controls {
+  align-items: end;
+
+  > label {
+    display: grid;
+    flex: 1 1 12rem;
+    min-inline-size: 0;
+    gap: .35rem;
+    font-weight: 700;
+  }
+
+  :is(.form-control, .form-select) {
+    min-block-size: 2.85rem;
+    border-color: $border-color;
+    border-radius: $radius-sm;
+
+    &:focus {
+      border-color: $primary;
+      box-shadow: 0 0 0 .2rem rgba($primary, .15);
+    }
+  }
+}
+
+.lesson-actions {
+  align-items: center;
+
+  .dashboard-action {
+    min-block-size: 2.6rem;
+    padding: .5rem .9rem;
+    border-radius: $radius-sm;
+    box-shadow: none;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+.lesson-section-heading,
+.lesson-row {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.lesson-section-heading {
+  margin-block-end: .85rem;
+
+  h2 {
+    margin: 0;
+    font-size: clamp(1.12rem, 1.65vw, 1.4rem);
+    font-weight: 800;
+  }
+}
+
+.lesson-grid,
+.lesson-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: .75rem;
+}
+
+.lesson-facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+
+  > div {
+    padding: .85rem 1rem;
+    border: 1px solid $border-color;
+    border-radius: $radius-md;
+    background: $background;
+  }
+
+  dt { font-size: .85rem; color: $primary-dark; }
+  dd { margin: .25rem 0 0; font-weight: 700; }
+}
+
+.lesson-row {
+  min-block-size: 4.5rem;
+  margin-block-end: .55rem;
+  padding: .85rem 1rem;
+  border: 1px solid $border-color;
+  border-radius: $radius-md;
+  background: #fdfaf6;
+
+  &--highlight { border-inline-start: 4px solid $primary; }
+
+  &__body {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2.35rem;
+    aspect-ratio: 1;
+    border-radius: $radius-sm;
+    background: #f0e3d7;
+    color: $primary-dark;
+  }
+
+  h3 { margin: 0; font-size: 1rem; font-weight: 800; }
+  p { margin: .2rem 0 0; color: $text-light; font-size: .9rem; }
+}
+
+.lesson-grid > .lesson-panel { margin-block-end: 0; }
+
+.lesson-tile .lesson-section-heading { align-items: start; }
+
+.lesson-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding: .35rem .65rem;
+  border-radius: 999px;
+  background: #f1e7dd;
+  color: $primary-dark;
+  font-size: .8rem;
+  font-weight: 750;
+
+  &[data-tone='present'] { background: #e8f3e9; color: #276140; }
+  &[data-tone='absent'] { background: #fbe8e5; color: #913636; }
+  &[data-tone='excused'] { background: #fff0d5; color: #805015; }
+}
+
+.lesson-empty {
+  grid-column: 1 / -1;
+  min-block-size: auto;
+  padding: 1.3rem .75rem;
+
+  strong { font-size: 1rem; }
+  p { font-size: .9rem; }
+}
+
+.dashboard-lesson-page [aria-pressed='true']:not(.attendance-stat) {
+  border-color: $primary;
+  background: #f4e7da;
+  font-weight: 800;
+}
+
+@media (width < 480px) {
+  .lesson-controls > .dashboard-action {
+    flex: 1 1 auto;
+    align-self: stretch;
+  }
+
+  .lesson-row { padding: .7rem; }
 }
 
 @media (max-width: 1199px) {

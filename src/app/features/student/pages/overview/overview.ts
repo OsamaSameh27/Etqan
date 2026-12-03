@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Unsubscribe } from 'firebase/firestore';
 
+import { hasPaidSubscription } from '../../../../core/utils/subscription-month';
 import { Enrollment } from '../../../../core/models/enrollment.model';
 import {
   EnrollmentRequest,
@@ -66,7 +67,7 @@ export class StudentOverview {
     this.unsubscribeEnrollments = this.enrollmentService.listenToStudentEnrollments(
       firebaseUser.uid,
       (enrollments) => {
-        this.enrollments = enrollments;
+        this.enrollments = enrollments.filter((enrollment) => hasPaidSubscription(enrollment));
         this.isLoadingEnrollments = false;
         void this.loadGroups(enrollments);
         this.cdr.detectChanges();

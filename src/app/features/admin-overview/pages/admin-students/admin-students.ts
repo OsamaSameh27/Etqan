@@ -3,6 +3,7 @@ import { FirebaseError } from 'firebase/app';
 import { collection, getDocsFromServer, query, where } from 'firebase/firestore';
 import { db } from '../../../../core/firebase';
 import type { Course } from '../../../../core/models/course.model';
+import { hasPaidSubscription, subscriptionMonth } from '../../../../core/utils/subscription-month';
 import type { Enrollment } from '../../../../core/models/enrollment.model';
 import type { Group } from '../../../../core/models/group.model';
 import type { User } from '../../../../core/models/user.model';
@@ -124,10 +125,10 @@ export class AdminStudents {
           return [item.id, { id: item.id, name, courseId }] as const;
         }),
       );
-      const activeEnrollments = enrollments.docs.map((item) => ({
-        ...(item.data() as Enrollment),
-        id: item.id,
-      }));
+      const month = subscriptionMonth();
+      const activeEnrollments = enrollments.docs
+        .map((item) => ({ ...(item.data() as Enrollment), id: item.id }))
+        .filter((enrollment) => hasPaidSubscription(enrollment, month));
 
       for (const enrollment of activeEnrollments) {
         const { courseId, courseTitle, groupId, groupName } = enrollment;

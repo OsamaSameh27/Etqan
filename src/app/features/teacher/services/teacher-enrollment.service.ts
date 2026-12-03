@@ -6,7 +6,7 @@ import {
   onSnapshot,
   query,
   runTransaction,
-  Timestamp,
+  serverTimestamp,
   where,
 } from 'firebase/firestore';
 
@@ -14,13 +14,16 @@ import { db } from '../../../core/firebase';
 import { Enrollment } from '../../../core/models/enrollment.model';
 import { EnrollmentRequest } from '../../../core/models/enrollment-request.model';
 import { Group } from '../../../core/models/group.model';
+import { hasPaidSubscription, lastPaidSubscriptionMonth, requestSubscriptionMonth } from '../../../core/utils/subscription-month';
 
 export type TeacherEnrollmentErrorCode =
   | 'request-not-found'
   | 'not-authorized'
   | 'request-not-pending'
   | 'group-not-found'
-  | 'group-full';
+  | 'group-full'
+  | 'already-paid'
+  | 'group-changed';
 
 export class TeacherEnrollmentError extends Error {
   constructor(readonly code: TeacherEnrollmentErrorCode) {
@@ -50,7 +53,7 @@ export class TeacherEnrollmentService {
         const requests = snapshot.docs
           .map((requestDocument) => ({
             id: requestDocument.id,
-            ...(requestDocument.data() as EnrollmentRequest),
+            ...(requestDocument.data({ serverTimestamps: 'estimate' }) as EnrollmentRequest),
           }))
           .sort((first, second) => second.createdAt.toMillis() - first.createdAt.toMillis());
 
@@ -76,7 +79,7 @@ export class TeacherEnrollmentService {
         const enrollments = snapshot.docs
           .map((enrollmentDocument) => ({
             id: enrollmentDocument.id,
-            ...(enrollmentDocument.data() as Enrollment),
+            ...(enrollmentDocument.data({ serverTimestamps: 'estimate' }) as Enrollment),
           }))
           .sort((first, second) => second.joinedAt.toMillis() - first.joinedAt.toMillis());
 
@@ -99,7 +102,10 @@ export class TeacherEnrollmentService {
 
       const groupRef = doc(db, 'Groups', request.groupId);
       const enrollmentRef = doc(db, 'enrollments', `${request.studentId}_${request.courseId}`);
-      const groupSnapshot = await transaction.get(groupRef);
+      const [groupSnapshot, enrollmentSnapshot] = await Promise.all([
+        transaction.get(groupRef),
+        transaction.get(enrollmentRef),
+      ]);
 
       if (!groupSnapshot.exists()) throw new TeacherEnrollmentError('group-not-found');
 
@@ -108,27 +114,46 @@ export class TeacherEnrollmentService {
         throw new TeacherEnrollmentError('not-authorized');
       }
 
-      const currentStudents = group.currentStudents ?? 0;
-      if (currentStudents >= group.maxStudents) throw new TeacherEnrollmentError('group-full');
+      const existing = enrollmentSnapshot.data() as Enrollment | undefined;
+      const paymentMonth = requestSubscriptionMonth(request);
+      if (existing && existing.groupId !== request.groupId) {
+        throw new TeacherEnrollmentError('group-changed');
+      }
+      if (existing && hasPaidSubscription(existing, paymentMonth)) {
+        throw new TeacherEnrollmentError('already-paid');
+      }
 
-      const enrollment: Enrollment = {
-        studentId: request.studentId,
-        teacherId: request.teacherId,
-        courseId: request.courseId,
-        groupId: request.groupId,
-        studentName: request.studentName,
-        studentPhone: request.studentPhone,
-        courseTitle: request.courseTitle,
-        groupName: request.groupName,
-        status: 'active',
-        joinedAt: Timestamp.now(),
-      };
+      const paidMonths = { ...existing?.paidMonths, [paymentMonth]: true as const };
+      if (existing && !existing.paidMonths) {
+        const legacyMonth = lastPaidSubscriptionMonth(existing);
+        if (legacyMonth) paidMonths[legacyMonth] = true;
+      }
 
-      transaction.set(enrollmentRef, enrollment);
-      transaction.update(groupRef, { currentStudents: currentStudents + 1 });
+      const payment = { paidMonths, lastPaymentRequestId: requestId };
+      if (existing) {
+        transaction.update(enrollmentRef, payment);
+      } else {
+        const currentStudents = group.currentStudents ?? 0;
+        if (currentStudents >= group.maxStudents) throw new TeacherEnrollmentError('group-full');
+
+        transaction.set(enrollmentRef, {
+          ...payment,
+          studentId: request.studentId,
+          teacherId: request.teacherId,
+          courseId: request.courseId,
+          groupId: request.groupId,
+          studentName: request.studentName,
+          studentPhone: request.studentPhone,
+          courseTitle: request.courseTitle,
+          groupName: request.groupName,
+          status: 'active',
+          joinedAt: serverTimestamp(),
+        });
+        transaction.update(groupRef, { currentStudents: currentStudents + 1 });
+      }
       transaction.update(requestRef, {
         status: 'approved',
-        reviewedAt: Timestamp.now(),
+        reviewedAt: serverTimestamp(),
         rejectionReason: deleteField(),
       });
     });
@@ -147,7 +172,7 @@ export class TeacherEnrollmentService {
 
       transaction.update(requestRef, {
         status: 'rejected',
-        reviewedAt: Timestamp.now(),
+        reviewedAt: serverTimestamp(),
         rejectionReason: rejectionReason.trim(),
       });
     });

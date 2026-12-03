@@ -43,6 +43,50 @@ export const routes: Routes = [
           import('./features/teacher/teacher.routes').then((m) => m.teacherRoutes),
       },
       {
+        path: 'assistant',
+        canActivate: [roleGuard('assistant')],
+        canActivateChild: [roleGuard('assistant')],
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'حصص اليوم | إتقان',
+            loadComponent: () =>
+              import('./features/assistant/pages/today/today').then((m) => m.AssistantToday),
+          },
+          {
+            path: 'groups',
+            title: 'مجموعاتي | إتقان',
+            loadComponent: () =>
+              import('./features/assistant/pages/overview/overview').then(
+                (m) => m.AssistantOverview,
+              ),
+          },
+          {
+            path: 'groups/:groupId/calendar',
+            title: 'مواعيد حصص المجموعة | إتقان',
+            loadComponent: () =>
+              import('./core/shared/group-calendar/group-calendar').then((m) => m.GroupCalendarPage),
+          },
+          {
+            path: 'attendance/:groupId/:date',
+            title: 'تسجيل حضور الحصة | إتقان',
+            loadComponent: () =>
+              import('./features/assistant/pages/session-attendance/session-attendance').then(
+                (m) => m.SessionAttendance,
+              ),
+          },
+          {
+            path: 'attendance-history',
+            title: 'سجل الحضور | إتقان',
+            loadComponent: () =>
+              import('./features/assistant/pages/attendance-history/attendance-history').then(
+                (m) => m.AttendanceHistory,
+              ),
+          },
+        ],
+      },
+      {
         path: 'admin',
         canActivateChild: [roleGuard('admin')],
         loadComponent: () =>
@@ -95,15 +139,17 @@ export const routes: Routes = [
             path: 'enrollment-requests',
             title: 'طلبات الاشتراك | سنتر إتقان',
             loadComponent: () =>
-              import('./features/admin-overview/pages/admin-enrollment-requests/admin-enrollment-requests')
-                .then((m) => m.AdminEnrollmentRequests),
+              import('./features/admin-overview/pages/admin-enrollment-requests/admin-enrollment-requests').then(
+                (m) => m.AdminEnrollmentRequests,
+              ),
           },
           {
             path: 'audit-log',
             title: 'سجل العمليات | سنتر إتقان',
             loadComponent: () =>
-              import('./features/admin-overview/pages/admin-audit-log/admin-audit-log')
-                .then((m) => m.AdminAuditLog),
+              import('./features/admin-overview/pages/admin-audit-log/admin-audit-log').then(
+                (m) => m.AdminAuditLog,
+              ),
           },
           {
             path: 'teacher-requests',

@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { collection, getDocsFromServer } from 'firebase/firestore';
+import { requestSubscriptionMonth, subscriptionMonthLabel } from '../../../../core/utils/subscription-month';
 import { db } from '../../../../core/firebase';
 import type {
   EnrollmentRequest,
@@ -13,6 +14,9 @@ import { normalizeAcademicSearch } from '../../services/admin-academics.service'
 interface RequestRow extends EnrollmentRequest {
   id: string;
   submittedAt: number | null;
+  reviewTime: number | null;
+  period: string;
+  inferredPeriod: boolean;
   receiptLink: string | null;
 }
 
@@ -43,12 +47,21 @@ export class AdminEnrollmentRequests {
   readonly search = signal('');
   readonly status = signal('');
   readonly course = signal('');
+  readonly month = signal('');
+  readonly monthLabel = subscriptionMonthLabel;
+  readonly months = computed(() => [...new Set(this.requests().map((row) => row.period))]
+    .filter(Boolean).sort().reverse());
+  readonly approvedTotal = computed(() => this.rows()
+    .filter((row) => row.status === 'approved')
+    .reduce((sum, row) => sum + row.amount, 0));
   readonly visibleRequests = computed(() => {
     const search = normalizeAcademicSearch(this.search());
     const course = this.course();
+    const month = this.month();
     return this.requests().filter(
       (row) =>
         (!course || row.courseId === course) &&
+        (!month || row.period === month) &&
         (!search ||
           [row.studentName, row.studentEmail, row.teacherName, row.courseTitle, row.groupName].some(
             (value) => normalizeAcademicSearch(value ?? '').includes(search),
@@ -93,6 +106,7 @@ export class AdminEnrollmentRequests {
     this.search.set('');
     this.status.set('');
     this.course.set('');
+    this.month.set('');
   }
 
   ngOnInit(): void {
@@ -106,14 +120,24 @@ export class AdminEnrollmentRequests {
       const result = await getDocsFromServer(collection(db, 'enrollmentRequests'));
       this.requests.set(
         result.docs
-          .map((snapshot) => {
+          .flatMap((snapshot) => {
             const data = snapshot.data() as EnrollmentRequest;
-            return {
-              ...data,
-              id: snapshot.id,
-              submittedAt: data.createdAt?.toMillis() ?? null,
-              receiptLink: getReceiptLink(data.receiptUrl),
-            };
+            const period = requestSubscriptionMonth(data);
+            const makeRow = (id: string, payment: EnrollmentRequest): RequestRow => ({
+              ...payment,
+              id,
+              period,
+              inferredPeriod: !data.paymentMonth,
+              submittedAt: payment.createdAt?.toMillis() ?? null,
+              reviewTime: payment.reviewedAt?.toMillis() ?? null,
+              receiptLink: getReceiptLink(payment.receiptUrl),
+            });
+            return [
+              makeRow(snapshot.id, data),
+              ...(data.previousReceipts ?? []).map((receipt, index) =>
+                makeRow(`${snapshot.id}:receipt:${index}`, { ...data, ...receipt, status: 'rejected' }),
+              ),
+            ];
           })
           .sort((first, second) => (second.submittedAt ?? 0) - (first.submittedAt ?? 0)),
       );

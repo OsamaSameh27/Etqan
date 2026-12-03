@@ -72,6 +72,13 @@
               </div>
 
               <h5 class="card-title group-card__title">{{ item.name }}</h5>
+              @if (item.id) {
+                <a class="btn btn-outline-secondary align-self-start mb-3"
+                  [routerLink]="['/dashboard/teacher/groups', item.id, 'calendar']">
+                  <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+                  مواعيد الحصص
+                </a>
+              }
 
               <div class="group-card__details mt-auto">
                 <div class="group-card__detail">

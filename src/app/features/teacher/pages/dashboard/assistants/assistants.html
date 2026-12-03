@@ -1,0 +1,112 @@
+<section class="dashboard-page" dir="rtl">
+  <header class="dashboard-page-heading">
+    <span class="dashboard-page-heading__icon" aria-hidden="true">
+      <i class="fa-solid fa-user-plus"></i>
+    </span>
+    <div>
+      <h1>إدارة الأسيستنت</h1>
+      <p>ادعُ أسيستنت وحدد المجموعات المسؤول عنها.</p>
+    </div>
+  </header>
+
+  @if (message()) {
+    <p class="alert alert-success" role="status">{{ message() }}</p>
+  }
+  @if (error()) {
+    <p class="alert alert-danger" role="alert">{{ error() }}</p>
+  }
+
+  <form class="dashboard-panel lesson-panel" #form="ngForm" (ngSubmit)="save()">
+    <fieldset [disabled]="busy()">
+      <legend class="h5">
+        {{ editing ? 'تعديل مجموعات ' + editing.name : 'دعوة أسيستنت' }}
+      </legend>
+
+      @if (!editing) {
+        <div class="lesson-controls mb-3">
+        <label>
+          الاسم
+          <input class="form-control" name="name" [(ngModel)]="name" required maxlength="100" />
+        </label>
+
+        <label>
+          البريد الإلكتروني
+          <input
+            class="form-control"
+            type="email"
+            name="email"
+            [(ngModel)]="email"
+            required
+            email
+            maxlength="254"
+          />
+        </label>
+        </div>
+      }
+
+      <p class="fw-bold mb-2">المجموعات المتاحة</p>
+
+      @for (group of groups(); track group.id) {
+        <label class="d-flex align-items-center gap-2 mb-2">
+          <input
+            #choice
+            type="checkbox"
+            [checked]="selectedGroupIds.includes(group.id)"
+            (change)="toggleGroup(group.id, choice.checked)"
+          />
+          {{ group.name }}
+        </label>
+      } @empty {
+        <p>{{ busy() ? 'جاري تحميل المجموعات…' : 'مفيش مجموعات متاحة للتعيين.' }}</p>
+      }
+
+      @if (editing) {
+        <p>لسحب الوصول لكل المجموعات، شيل كل الاختيارات واضغط حفظ.</p>
+      }
+
+      <div class="lesson-actions mt-3">
+        <button
+          class="dashboard-action dashboard-action--primary"
+          type="submit"
+          [disabled]="busy() || (!editing && (form.invalid || !name.trim() || !selectedGroupIds.length))"
+        >
+          {{ editing ? 'حفظ المجموعات' : 'إنشاء الحساب وإرسال الدعوة' }}
+        </button>
+
+        @if (editing) {
+          <button class="dashboard-action dashboard-action--secondary" type="button" (click)="reset()">إلغاء</button>
+        }
+      </div>
+    </fieldset>
+  </form>
+
+  <div class="lesson-section-heading">
+    <h2 class="h5 mb-0">حسابات الأسيستنت</h2>
+    <button class="dashboard-action dashboard-action--secondary" type="button" [disabled]="busy()" (click)="reload()">
+      تحديث
+    </button>
+  </div>
+
+  <div class="lesson-grid">
+  @for (assistant of assistants(); track assistant.uid) {
+    <article class="dashboard-panel d-grid gap-1">
+      <strong>{{ assistant.name }}</strong>
+      <bdi>{{ assistant.email }}</bdi>
+      <span>عدد المجموعات المعيّنة {{ assistant.groupIds.length }}</span>
+
+      <div class="lesson-actions mt-2">
+        <button class="dashboard-action dashboard-action--secondary" type="button" [disabled]="busy()" (click)="edit(assistant)">
+          تعديل المجموعات
+        </button>
+        <button class="dashboard-action dashboard-action--secondary" type="button" [disabled]="busy()" (click)="resend(assistant)">
+          إعادة إرسال الرسالة
+        </button>
+      </div>
+    </article>
+  } @empty {
+    @if (!busy() && !error()) {
+      <p class="dashboard-panel dashboard-empty lesson-empty">لسه مفيش حسابات أسيستنت.</p>
+    }
+  }
+  </div>
+</section>

@@ -16,7 +16,7 @@ import { UserService } from '../../core/services/user-service';
 import { Alerts } from '../../core/utils/alerts';
 import { AuthServices } from '../../features/auth/services/auth.services';
 
-type DashboardArea = 'admin' | 'teacher' | 'student';
+type DashboardArea = 'admin' | 'teacher' | 'student' | 'assistant';
 
 const overview = { path: '', label: 'نظرة عامة', icon: 'fa-table-cells-large' };
 const requests = { path: 'requests', label: 'طلبات الاشتراك', icon: 'fa-clipboard-list' };
@@ -31,7 +31,7 @@ const dashboardNavigation = {
       { path: 'students', label: 'الطلاب والاشتراكات', icon: 'fa-user-graduate' },
       { path: 'courses', label: 'الكورسات', icon: 'fa-book-open' },
       { path: 'groups', label: 'المجموعات', icon: 'fa-users' },
-      { path: 'enrollment-requests', label: 'طلبات الاشتراك', icon: 'fa-clipboard-list' },
+      { path: 'enrollment-requests', label: 'طلبات الاشتراك والمدفوعات', icon: 'fa-clipboard-list' },
       { path: 'teacher-requests', label: 'طلبات الانضمام', icon: 'fa-user-check' },
       { path: 'audit-log', label: 'سجل العمليات', icon: 'fa-clock-rotate-left' },
     ],
@@ -42,6 +42,8 @@ const dashboardNavigation = {
       overview,
       { path: 'your-courses', label: 'دوراتي', icon: 'fa-book-open' },
       { path: 'groups', label: 'المجموعات', icon: 'fa-users' },
+      { path: 'assistants', label: 'الأسيستنت', icon: 'fa-user-plus' },
+      { path: 'attendance-history', label: 'سجل الحضور', icon: 'fa-clock-rotate-left' },
       requests,
       profile,
     ],
@@ -51,8 +53,17 @@ const dashboardNavigation = {
     links: [
       overview,
       { path: 'my-courses', label: 'دوراتي', icon: 'fa-book-open' },
+      { path: 'attendance', label: 'الحضور والغياب', icon: 'fa-clipboard-check' },
       requests,
       profile,
+    ],
+  },
+  assistant: {
+    label: 'لوحة الأسيستنت',
+    links: [
+      { path: '', label: 'حصص اليوم', icon: 'fa-calendar-day' },
+      { path: 'groups', label: 'مجموعاتي', icon: 'fa-users' },
+      { path: 'attendance-history', label: 'سجل الحضور', icon: 'fa-clock-rotate-left' },
     ],
   },
 };

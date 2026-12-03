@@ -32,6 +32,7 @@ export class AddGroup {
     teacherId: [''],
     maxStudents: [0, [Validators.required, Validators.min(1)]],
     schedule: ['', [Validators.required]],
+    startMonth: ['', Validators.pattern(/^\d{4}-(0[1-9]|1[0-2])$/)],
     time: ['', [Validators.required]],
     location: ['', [Validators.required]],
     createdAt: [Timestamp.now()],
@@ -41,12 +42,18 @@ export class AddGroup {
   private authServises = inject(AuthServices);
 
   ngOnInit() {
+    if (!this.groups()) {
+      const month = this.groupform.controls.startMonth;
+      month.addValidators(Validators.required);
+      month.updateValueAndValidity();
+    }
     if (this.groups()) {
       this.groupform.patchValue({
         courseId: this.groups()!.courseId,
         name: this.groups()!.name,
         maxStudents: this.groups()!.maxStudents,
         schedule: this.groups()!.schedule,
+        startMonth: this.groups()!.startMonth ?? '',
         time: this.groups()!.time ?? '',
         location: this.groups()!.location,
       });
@@ -72,6 +79,7 @@ export class AddGroup {
         name: formValue.name,
         maxStudents: formValue.maxStudents,
         schedule: formValue.schedule,
+        startMonth: formValue.startMonth,
         time: formValue.time,
         location: formValue.location,
         courseId: formValue.courseId,

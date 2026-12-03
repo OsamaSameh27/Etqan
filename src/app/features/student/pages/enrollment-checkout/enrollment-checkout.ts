@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
@@ -10,6 +10,7 @@ import {
   EnrollmentPaymentMethod,
   EnrollmentRequest,
 } from '../../../../core/models/enrollment-request.model';
+import { AssistantApi, type GroupCalendar } from '../../../../core/services/assistant-api';
 import { Alerts } from '../../../../core/utils/alerts';
 import { getGroupScheduleParts } from '../../../../core/utils/group-schedule';
 import { AuthServices } from '../../../auth/services/auth.services';
@@ -20,7 +21,10 @@ import {
   EnrollmentRequestConflictError,
   EnrollmentService,
 } from '../../services/enrollment.service';
-import { Timestamp } from 'firebase/firestore';
+import { doc, getDocFromServer, Timestamp } from 'firebase/firestore';
+import { db } from '../../../../core/firebase';
+import { hasPaidSubscription, subscriptionMonth, subscriptionMonthLabel } from '../../../../core/utils/subscription-month';
+import { enrollmentEligibilityError } from '../../../../core/utils/enrollment-grade';
 
 
 @Component({
@@ -38,6 +42,12 @@ export class EnrollmentCheckout {
   private cloudinaryService = inject(CloudinaryService);
   private fb = inject(NonNullableFormBuilder);
   private cdr = inject(ChangeDetectorRef);
+  private readonly assistantApi = inject(AssistantApi);
+  readonly schedulePreview = signal<GroupCalendar | null>(null);
+  readonly scheduleLoading = signal(false);
+  private readonly lessonDateFormat = new Intl.DateTimeFormat('ar-EG', {
+    weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
+  });
 
   course: Course | null = null;
   group: Group | null = null;
@@ -48,6 +58,11 @@ export class EnrollmentCheckout {
 
   isLoading = true;
   dataNotFound = false;
+  gradeError = '';
+  saleError = '';
+  paymentMonth = subscriptionMonth();
+  isRenewal = false;
+  alreadyPaid = false;
   selectedReceipt: File | null = null;
   receiptPreview = '';
   receiptError = '';
@@ -79,11 +94,12 @@ export class EnrollmentCheckout {
       }
       this.studentUid = firebaseUser.uid;
 
-      const [courseSnapshot, groupSnapshot, student, existingRequest] = await Promise.all([
+      const [courseSnapshot, groupSnapshot, student, existingRequest, enrollment] = await Promise.all([
         this.courseService.getCourseById(courseId),
         this.groupService.getGroupById(groupId),
         this.authService.getUserData(firebaseUser.uid),
-        this.enrollmentService.getStudentCourseRequest(firebaseUser.uid, courseId),
+        this.enrollmentService.getStudentCourseRequest(firebaseUser.uid, courseId, this.paymentMonth),
+        this.enrollmentService.getStudentCourseEnrollment(firebaseUser.uid, courseId),
       ]);
 
       if (!courseSnapshot.exists() || !groupSnapshot.exists() || !student) {
@@ -99,6 +115,21 @@ export class EnrollmentCheckout {
         return;
       }
 
+      this.isRenewal = !!enrollment;
+      this.alreadyPaid = !!enrollment && hasPaidSubscription(enrollment, this.paymentMonth);
+      if (enrollment && enrollment.groupId !== groupId) {
+        this.gradeError = 'جدد اشتراكك في مجموعتك الحالية من صفحة دوراتي.';
+        return;
+      }
+      if (group.startMonth && group.startMonth > this.paymentMonth) {
+        this.saleError = `الدفع متاح من شهر بداية المجموعة: ${subscriptionMonthLabel(group.startMonth)}.`;
+      }
+
+      this.gradeError = enrollmentEligibilityError(
+        student.studentGrade, course.grade, student.studentTrack, course.subject,
+      );
+      if (this.gradeError) return;
+
       const [teacher, paymentProfile] = await Promise.all([
         this.authService.getPublicTeacherProfile(course.teacherId),
         this.authService.getTeacherPaymentProfile(course.teacherId),
@@ -110,6 +141,7 @@ export class EnrollmentCheckout {
 
       this.course = course;
       this.group = group;
+      void this.loadSchedulePreview(groupId);
       this.student = student;
       this.teacher = teacher;
       this.teacherPaymentPhone = paymentProfile.paymentPhone;
@@ -183,6 +215,7 @@ export class EnrollmentCheckout {
   async prepareEnrollment() {
     if (
       this.isSubmitting ||
+      this.gradeError ||
       this.requestBlocksSubmission ||
       !this.student ||
       !this.teacher ||
@@ -202,9 +235,14 @@ export class EnrollmentCheckout {
     this.receiptError = '';
 
     try {
+      if (this.paymentMonth !== subscriptionMonth()) {
+        this.gradeError = 'شهر الاشتراك اتغيّر. افتح صفحة الدفع مرة تانية قبل إرسال الإيصال.';
+        return;
+      }
       const latestRequest = await this.enrollmentService.getStudentCourseRequest(
         this.studentUid,
         this.course.id,
+        this.paymentMonth,
       );
 
       if (latestRequest?.status === 'pending' || latestRequest?.status === 'approved') {
@@ -213,11 +251,31 @@ export class EnrollmentCheckout {
         throw new EnrollmentRequestConflictError(latestRequest.status);
       }
 
+      // Refresh eligibility before uploading the receipt in case either grade changed.
+      const [student, course] = await Promise.all([
+        getDocFromServer(doc(db, 'users', this.studentUid)),
+        getDocFromServer(doc(db, 'courses', this.course.id)),
+      ]);
+      if (student.get('role') !== 'student' || !course.exists()) {
+        this.dataNotFound = true;
+        return;
+      }
+      this.gradeError = enrollmentEligibilityError(
+        student.get('studentGrade'), course.get('grade'),
+        student.get('studentTrack'), course.get('subject'),
+      );
+      if (this.gradeError) return;
+
       const uploadedReceipt = await this.cloudinaryService.uploadPaymentReceipt(
         this.selectedReceipt,
       );
 
-      const request: EnrollmentRequest = {
+      if (this.paymentMonth !== subscriptionMonth()) {
+        this.gradeError = 'شهر الاشتراك اتغيّر. افتح صفحة الدفع مرة تانية قبل إرسال الإيصال.';
+        return;
+      }
+      const request: EnrollmentRequest & { paymentMonth: string } = {
+        paymentMonth: this.paymentMonth,
         studentId: this.studentUid,
         teacherId: this.course.teacherId,
         teacherName: this.teacher.name,
@@ -283,7 +341,26 @@ export class EnrollmentCheckout {
   }
 
   get requestBlocksSubmission() {
-    return this.existingRequest?.status === 'pending' || this.existingRequest?.status === 'approved';
+    return !!this.saleError || this.alreadyPaid || this.existingRequest?.status === 'pending' || this.existingRequest?.status === 'approved';
+  }
+
+  get paymentMonthLabel() {
+    return subscriptionMonthLabel(this.paymentMonth);
+  }
+
+  lessonDate(date: string): string {
+    return this.lessonDateFormat.format(new Date(date + 'T00:00:00Z'));
+  }
+
+  private async loadSchedulePreview(groupId: string): Promise<void> {
+    this.scheduleLoading.set(true);
+    try {
+      this.schedulePreview.set(await this.assistantApi.groupCalendar(groupId, '', 'preview'));
+    } catch {
+      this.schedulePreview.set(null);
+    } finally {
+      this.scheduleLoading.set(false);
+    }
   }
 
   private finishWithMissingData() {

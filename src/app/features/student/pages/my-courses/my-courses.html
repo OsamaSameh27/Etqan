@@ -1,6 +1,8 @@
 <main class="dashboard-overview dashboard-page" dir="rtl">
   <header class="dashboard-overview__header dashboard-page-heading">
-      <span class="dashboard-page-heading__icon" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span>
+    <span class="dashboard-page-heading__icon" aria-hidden="true"
+      ><i class="fa-solid fa-book-open"></i
+    ></span>
     <div>
       <span class="dashboard-overview__eyebrow">اشتراكاتك المقبولة</span>
       <h1>دوراتي</h1>
@@ -32,21 +34,31 @@
     <section class="dashboard-panel">
       <header class="dashboard-panel__header">
         <div>
-          <span class="dashboard-panel__kicker">{{ enrollments.length }} اشتراك فعّال</span>
+          <span class="dashboard-panel__kicker">{{ activeCount }} اشتراك ساري الشهر ده</span>
           <h2>الكورسات والمواعيد</h2>
         </div>
       </header>
 
-      <div class="dashboard-enrollment-grid">
+      <div class="dashboard-enrollment-grid my-courses-grid">
         @for (enrollment of enrollments; track enrollment.id) {
           <article class="dashboard-enrollment-card">
             <div class="dashboard-enrollment-card__top">
               <span><i class="fa-solid fa-book-open"></i></span>
-              <small>مشترك منذ {{ joinedDate(enrollment) }}</small>
+              <small>{{
+                isActive(enrollment)
+                  ? 'اشتراك ساري'
+                  : needsRenewal(enrollment)
+                    ? 'انتهى الاشتراك'
+                    : 'الاشتراك يبدأ لاحقًا'
+              }}</small>
             </div>
             <h2>{{ enrollment.courseTitle }}</h2>
             <p>{{ enrollment.groupName }}</p>
             <dl>
+              <div>
+                <dt><i class="fa-regular fa-calendar-check"></i> آخر شهر مدفوع</dt>
+                <dd>{{ lastPaidMonth(enrollment) }}</dd>
+              </div>
               <div>
                 <dt><i class="fa-regular fa-calendar"></i> الأيام</dt>
                 <dd>{{ scheduleDays(enrollment) }}</dd>
@@ -56,10 +68,36 @@
                 <dd>{{ scheduleTime(enrollment) }}</dd>
               </div>
             </dl>
-            <a [routerLink]="['/course-details', enrollment.courseId]">
-              تفاصيل الكورس
-              <i class="fa-solid fa-arrow-left"></i>
-            </a>
+            <div class="lesson-actions">
+              <a
+                class="dashboard-action dashboard-action--primary"
+                [routerLink]="['/dashboard/student/groups', enrollment.groupId, 'calendar']"
+              >
+                <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                جدول الحصص
+              </a>
+              <a
+                class="dashboard-action dashboard-action--secondary"
+                [routerLink]="['/course-details', enrollment.courseId]"
+                >تفاصيل الكورس</a
+              >
+              @if (needsRenewal(enrollment)) {
+                <a
+                  class="dashboard-action dashboard-action--secondary"
+                  [routerLink]="[
+                    '/dashboard/student/enroll',
+                    enrollment.courseId,
+                    enrollment.groupId,
+                  ]"
+                >
+                  جدد اشتراكك
+                  <i class="fa-solid fa-arrow-left"></i>
+                </a>
+              }
+            </div>
+            @if (isActive(enrollment)) {
+              <app-course-materials [courseId]="enrollment.courseId" />
+            }
           </article>
         }
       </div>

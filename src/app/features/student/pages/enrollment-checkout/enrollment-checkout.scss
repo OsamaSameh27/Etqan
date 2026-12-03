@@ -1,7 +1,7 @@
 @use './../../../../../styles/variables.scss' as *;
 
 .checkout-page { min-height: calc(100vh - 72px); padding: 2rem 1rem 5rem; color: $text-dark; background: $background; }
-.checkout-container { max-width: 1180px; margin: 0 auto; }
+.checkout-container { width: 100%; min-width: 0; }
 
 .checkout-heading {
   display: flex; justify-content: space-between; align-items: end; gap: 2rem; margin-bottom: 1.5rem;

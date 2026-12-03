@@ -100,22 +100,95 @@ service cloud.firestore {
         && get(coursePath(courseId)).data.teacherId == request.auth.uid;
     }
 
+    function secondaryGrade(value) {
+      return !(value is string) ? 0
+        : value.matches('^[ ]*ال[أا]ول[ ]+الثانو[يى][ ]*$') ? 1
+        : value.matches('^[ ]*الثان[يى][ ]+الثانو[يى][ ]*$') ? 2
+        : value.matches('^[ ]*الثالث[ ]+الثانو[يى][ ]*$') ? 3
+        : 0;
+    }
+
+    function canEnrollInSubject(grade, track, subject) {
+      let isMaths = subject is string && subject.matches('^[ ]*(ال)?رياضيات[ ]*$');
+      let isHistory = subject is string && subject.matches('^[ ]*(ال)?تاريخ([ ]+المصري)?[ ]*$');
+
+      return grade == 1 || (subject is string && (
+        subject.matches('^[ ]*((اللغة[ ]+)?(العربية|ال[إا]نجليزية|الفرنسية|الألمانية|الالمانية|ال[إا]يطالية|ال[إا]سبانية|الصينية|ال[أا]جنبية[ ]+ال[أا]ولى|ال[أا]جنبية[ ]+الثانية)|التربية[ ]+(الدينية|الوطنية|الرياضية)|البرمجة[ ]+والذكاء[ ]+الاصطناعي)[ ]*$')
+        || (grade == 2 && (isMaths || isHistory))
+        || (track is string && (
+          (track.matches('^[ ]*علم[يى][ ]*$')
+            && (subject.matches('^[ ]*((ال)?(فيزياء|كيمياء|[أا]حياء|جيولوجيا)|(ال)?علوم[ ]+المتكاملة|(ال)?رياضيات[ ]+(بحتة|تطبيقية|البحتة|التطبيقية))[ ]*$') || (grade == 3 && isMaths)))
+          || (track.matches('^[ ]*[أا]دب[يى][ ]*$')
+            && (subject.matches('^[ ]*((ال)?(جغرافيا|[إا]حصاء|فلسفة([ ]+والمنطق)?)|علم[ ]+النفس([ ]+والاجتماع)?|(ال)?رياضيات[ ]+(عامة|العامة)|الاقتصاد[ ]+وال[إا]حصاء)[ ]*$') || (grade == 3 && isHistory)))
+        ))
+      ));
+    }
+
+    function matchesEnrollmentEligibility(studentId, courseId) {
+      let student = getAfter(userPath(studentId)).data;
+      let course = getAfter(coursePath(courseId)).data;
+      let studentGrade = secondaryGrade(student.get('studentGrade', ''));
+
+      return student.role == 'student'
+        && studentGrade != 0
+        && studentGrade == secondaryGrade(course.get('grade', ''))
+        && canEnrollInSubject(studentGrade, student.get('studentTrack', ''), course.get('subject', ''));
+    }
+
+    function cairoPaymentMonth(time) {
+      // At month transitions Cairo is UTC+3 for April through September and UTC+2 otherwise.
+      let local = time + duration.value(time.month() >= 4 && time.month() <= 9 ? 3 : 2, 'h');
+      return string(local.year()) + '-' + (local.month() < 10 ? '0' : '') + string(local.month());
+    }
+
+    function paymentMonthOf(data) {
+      return data.get('paymentMonth', cairoPaymentMonth(data.createdAt));
+    }
+
+    function legacyPaidMonth(data) {
+      return data.keys().hasAll(['joinedAt']) && !data.keys().hasAny(['paidMonths'])
+        ? cairoPaymentMonth(data.joinedAt) : '';
+    }
+
+    function groupStarted(group, month) {
+      let start = group.get('startMonth', '');
+      return start == '' || (start is string && start.matches('[0-9]{4}-(0[1-9]|1[0-2])')
+        && int(start.replace('-', '')) <= int(month.replace('-', '')));
+    }
+
+    function canRequestPayment(data, baseId, month) {
+      let membership = enrollmentPath(baseId);
+      let legacy = enrollmentRequestPath(baseId);
+      return (!exists(membership) || (
+          get(membership).data.groupId == data.groupId
+          && !get(membership).data.get('paidMonths', {}).get(month, false)
+          && legacyPaidMonth(get(membership).data) != month
+        ))
+        && (!exists(legacy) || get(legacy).data.status != 'pending'
+          || paymentMonthOf(get(legacy).data) != month);
+    }
+
     function isValidEnrollmentRequest(data) {
       return isSignedIn()
         && data.keys().hasAll([
           'studentId', 'teacherId', 'courseId', 'groupId',
           'studentName', 'studentEmail', 'studentPhone',
           'courseTitle', 'groupName', 'amount', 'paymentMethod',
-          'receiptUrl', 'receiptPublicId', 'status', 'createdAt'
+          'receiptUrl', 'receiptPublicId', 'status', 'createdAt', 'paymentMonth'
         ])
         && data.keys().hasOnly([
           'studentId', 'teacherId', 'teacherName', 'courseId', 'groupId',
           'studentName', 'studentEmail', 'studentPhone',
           'courseTitle', 'groupName', 'amount', 'paymentMethod',
-          'receiptUrl', 'receiptPublicId', 'status', 'createdAt'
+          'receiptUrl', 'receiptPublicId', 'status', 'createdAt', 'paymentMonth', 'previousReceipts'
         ])
         && data.studentId == request.auth.uid
+        && matchesEnrollmentEligibility(data.studentId, data.courseId)
         && data.status == 'pending'
+        && data.createdAt == request.time
+        && data.paymentMonth == cairoPaymentMonth(request.time)
+        && groupStarted(get(groupPath(data.groupId)).data, data.paymentMonth)
+        && canRequestPayment(data, data.studentId + '_' + data.courseId, data.paymentMonth)
         && data.studentName is string
         && data.studentEmail is string
         && data.studentPhone is string
@@ -134,7 +207,7 @@ service cloud.firestore {
     }
 
     function studentCreatedRequestForCourse(courseId) {
-      let requestId = request.auth.uid + '_' + courseId;
+      let requestId = request.auth.uid + '_' + courseId + '_' + cairoPaymentMonth(request.time);
       let requestDoc = enrollmentRequestPath(requestId);
       return !exists(requestDoc)
         && existsAfter(requestDoc)
@@ -219,6 +292,10 @@ service cloud.firestore {
         && data.experienceYears == application.experienceYears
         && data.grades == application.grades
         && data.image == application.image;
+    }
+
+    match /assistantAssignments/{assistantId} {
+      allow read, write: if false;
     }
 
     match /users/{userId} {
@@ -360,7 +437,7 @@ service cloud.firestore {
         ||
         (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['requestCount'])
-          && request.resource.data.requestCount == resource.data.requestCount + 1
+          && request.resource.data.requestCount == resource.data.get('requestCount', 0) + 1
           && studentCreatedRequestForCourse(courseId)
         )
       );
@@ -455,6 +532,49 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    function archivesRejectedPayment(old, next) {
+      return next.previousReceipts == old.get('previousReceipts', []).concat([{
+        'amount': old.amount,
+        'paymentMethod': old.paymentMethod,
+        'receiptUrl': old.receiptUrl,
+        'receiptPublicId': old.receiptPublicId,
+        'createdAt': old.createdAt,
+        'reviewedAt': old.reviewedAt,
+        'rejectionReason': old.rejectionReason
+      }]);
+    }
+
+    function paymentApprovesEnrollment(data, enrollmentId, requestId, previous) {
+      let path = enrollmentRequestPath(requestId);
+      let payment = get(path).data;
+      let month = paymentMonthOf(payment);
+      let group = get(groupPath(data.groupId)).data;
+      let paidMonths = previous.get('paidMonths', {});
+      let legacyMonth = legacyPaidMonth(previous);
+      return isSignedIn()
+        && data.teacherId == request.auth.uid
+        && data.status == 'active'
+        && enrollmentId == data.studentId + '_' + data.courseId
+        && requestId in [enrollmentId, enrollmentId + '_' + month]
+        && payment.status == 'pending'
+        && getAfter(path).data.status == 'approved'
+        && payment.teacherId == data.teacherId
+        && payment.studentId == data.studentId
+        && payment.courseId == data.courseId
+        && payment.groupId == data.groupId
+        && get(coursePath(data.courseId)).data.teacherId == data.teacherId
+        && group.teacherId == data.teacherId
+        && group.courseId == data.courseId
+        && !deletionLocked(group)
+        && !deletionLocked(get(coursePath(data.courseId)).data)
+        && !paidMonths.get(month, false)
+        && legacyMonth != month
+        && data.paidMonths.get(month, false) == true
+        && (legacyMonth == '' || data.paidMonths.get(legacyMonth, false) == true)
+        && data.paidMonths.diff(paidMonths).affectedKeys().hasOnly(
+          legacyMonth == '' ? [month] : [month, legacyMonth]);
+    }
+
     match /enrollmentRequests/{requestId} {
       allow read: if isAdmin();
       allow get: if isSignedIn() && (
@@ -469,7 +589,9 @@ service cloud.firestore {
       );
 
       allow create: if isValidEnrollmentRequest(request.resource.data)
-        && requestId == request.auth.uid + '_' + request.resource.data.courseId;
+        && !request.resource.data.keys().hasAny(['previousReceipts'])
+        && requestId == request.auth.uid + '_' + request.resource.data.courseId
+          + '_' + request.resource.data.paymentMonth;
 
       allow update: if isSignedIn() && (
         (
@@ -478,6 +600,8 @@ service cloud.firestore {
           && request.resource.data.studentId == resource.data.studentId
           && request.resource.data.teacherId == resource.data.teacherId
           && request.resource.data.courseId == resource.data.courseId
+          && resource.data.get('paymentMonth', '') == request.resource.data.paymentMonth
+          && archivesRejectedPayment(resource.data, request.resource.data)
           && isValidEnrollmentRequest(request.resource.data)
         )
         ||
@@ -487,9 +611,16 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'reviewedAt', 'rejectionReason'])
           && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.reviewedAt == request.time
           && (
-            request.resource.data.status == 'rejected'
-            || existsAfter(enrollmentPath(requestId))
+            (request.resource.data.status == 'rejected'
+              && request.resource.data.rejectionReason is string)
+            || (request.resource.data.status == 'approved'
+              && !request.resource.data.keys().hasAny(['rejectionReason'])
+              && matchesEnrollmentEligibility(resource.data.studentId, resource.data.courseId)
+              && getAfter(enrollmentPath(resource.data.studentId + '_' + resource.data.courseId))
+                .data.lastPaymentRequestId == requestId
+            )
           )
         )
       );
@@ -501,8 +632,9 @@ service cloud.firestore {
       allow read: if isAdmin();
 
       allow get: if isSignedIn() && (
-        resource.data.studentId == request.auth.uid
-        || resource.data.teacherId == request.auth.uid
+        enrollmentId.matches(request.auth.uid + '_.*')
+        || (resource != null && resource.data.teacherId == request.auth.uid)
+        || (resource == null && isCourseTeacher(enrollmentId.replace('^.*_', '')))
       );
 
       allow list: if isSignedIn() && (
@@ -510,32 +642,25 @@ service cloud.firestore {
         || resource.data.teacherId == request.auth.uid
       );
 
-      allow create: if isSignedIn()
-        && request.resource.data.keys().hasOnly([
+      allow create: if request.resource.data.keys().hasOnly([
           'studentId', 'teacherId', 'courseId', 'groupId',
           'studentName', 'studentPhone', 'courseTitle',
-          'groupName', 'status', 'joinedAt'
+          'groupName', 'status', 'joinedAt', 'paidMonths', 'lastPaymentRequestId'
         ])
-        && request.resource.data.teacherId == request.auth.uid
-        && request.resource.data.status == 'active'
-        && enrollmentId == request.resource.data.studentId + '_'
-          + request.resource.data.courseId
-        && get(enrollmentRequestPath(enrollmentId)).data.status == 'pending'
-        && get(enrollmentRequestPath(enrollmentId)).data.teacherId == request.auth.uid
-        && get(enrollmentRequestPath(enrollmentId)).data.studentId
-          == request.resource.data.studentId
-        && get(enrollmentRequestPath(enrollmentId)).data.courseId
-          == request.resource.data.courseId
-        && get(enrollmentRequestPath(enrollmentId)).data.groupId
-          == request.resource.data.groupId
-        && get(coursePath(request.resource.data.courseId)).data.teacherId
-          == request.auth.uid
-        && get(groupPath(request.resource.data.groupId)).data.teacherId
-          == request.auth.uid
-        && get(groupPath(request.resource.data.groupId)).data.courseId
-          == request.resource.data.courseId;
+        && request.resource.data.joinedAt == request.time
+        && paymentApprovesEnrollment(request.resource.data, enrollmentId,
+          request.resource.data.lastPaymentRequestId, {})
+        && getAfter(groupPath(request.resource.data.groupId)).data.currentStudents
+          == get(groupPath(request.resource.data.groupId)).data.get('currentStudents', 0) + 1
+        && getAfter(groupPath(request.resource.data.groupId)).data.currentStudents
+          <= get(groupPath(request.resource.data.groupId)).data.maxStudents;
 
-      allow update, delete: if false;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['paidMonths', 'lastPaymentRequestId'])
+        && paymentApprovesEnrollment(request.resource.data, enrollmentId,
+          request.resource.data.lastPaymentRequestId, resource.data);
+
+      allow delete: if false;
     }
   }
 }

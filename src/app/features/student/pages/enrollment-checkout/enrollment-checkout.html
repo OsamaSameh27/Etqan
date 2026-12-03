@@ -4,6 +4,15 @@
       <span class="checkout-loader" aria-hidden="true"></span>
       <strong>جاري تجهيز بيانات الاشتراك...</strong>
     </div>
+  } @else if (gradeError) {
+    <div class="checkout-state" role="status">
+      <span class="checkout-state__icon" aria-hidden="true">
+        <i class="fa-solid fa-circle-info"></i>
+      </span>
+      <h1>الاشتراك في المجموعة دي غير متاح</h1>
+      <p>{{ gradeError }}</p>
+      <a routerLink="/all-courses">العودة لكل الكورسات</a>
+    </div>
   } @else if (dataNotFound || !course || !group || !student || !teacher) {
     <div class="checkout-state">
       <span class="checkout-state__icon"><i class="fa-solid fa-link-slash"></i></span>
@@ -21,8 +30,11 @@
             الرجوع لتفاصيل الكورس
           </a>
           <span class="checkout-heading__eyebrow">الخطوة الأخيرة قبل إرسال الطلب</span>
-          <h1>تأكيد الاشتراك والدفع</h1>
-          <p>راجع بياناتك، حوّل قيمة الكورس، وبعدها ارفع صورة الإيصال.</p>
+          <h1>{{ isRenewal ? 'تجديد الاشتراك الشهري' : 'تأكيد الاشتراك والدفع' }}</h1>
+          <p>شهر الاشتراك <strong>{{ paymentMonthLabel }}</strong></p>
+          @if (!requestBlocksSubmission) {
+            <p>راجع بياناتك، حوّل قيمة الشهر، وبعدها ارفع صورة الإيصال.</p>
+          }
         </div>
         <span class="secure-badge">
           <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
@@ -35,14 +47,14 @@
           <span><i class="fa-regular fa-clock"></i></span>
           <div>
             <strong>طلب اشتراكك قيد المراجعة</strong>
-            <p>تم إرسال الطلب للمدرس، ومش محتاج تبعت طلب جديد لنفس الكورس.</p>
+            <p>تم إرسال الطلب للمدرس، ومش محتاج تبعت طلب تاني عن نفس الشهر.</p>
           </div>
         </div>
-      } @else if (existingRequest?.status === 'approved') {
+      } @else if (existingRequest?.status === 'approved' || alreadyPaid) {
         <div class="request-banner request-banner--approved">
           <span><i class="fa-solid fa-circle-check"></i></span>
           <div>
-            <strong>تم قبول اشتراكك في الكورس</strong>
+            <strong>اشتراك الشهر ده مدفوع</strong>
             <p>أنت مشترك بالفعل، وهتظهر بيانات الكورس في دوراتك.</p>
           </div>
         </div>
@@ -56,7 +68,11 @@
         </div>
       }
 
+      @if (saleError) {
+        <p class="alert alert-info" role="status">{{ saleError }}</p>
+      }
       <div class="checkout-layout">
+        @if (!saleError) {
         <form class="checkout-form" [formGroup]="checkoutForm" (ngSubmit)="prepareEnrollment()">
           <section class="checkout-card">
             <header class="card-heading">
@@ -192,18 +208,25 @@
                   <span class="button-loader"></span>
                   جاري إرسال الطلب...
                 } @else {
-                  إرسال طلب الاشتراك
+                  {{ isRenewal ? 'إرسال طلب التجديد' : 'إرسال طلب الاشتراك' }}
                   <i class="fa-solid fa-arrow-left"></i>
                 }
               </button>
             }
           </div>
         </form>
+        }
 
         <aside class="order-summary">
           <span class="order-summary__eyebrow">ملخص الاشتراك</span>
           <h2>{{ course.title }}</h2>
           <span class="subject-tag">{{ course.subject }} · {{ course.grade }}</span>
+          @if (course.description) {
+            <details class="my-3">
+              <summary>وصف الكورس</summary>
+              <p class="mt-2 mb-0">{{ course.description }}</p>
+            </details>
+          }
 
           <dl>
             <div>
@@ -229,9 +252,27 @@
           </dl>
 
           <div class="order-total">
-            <span>إجمالي التحويل</span>
+            <span>قيمة الاشتراك الشهري</span>
             <strong>{{ course.price }} <small>جنيه</small></strong>
           </div>
+          <section class="mt-3" aria-labelledby="upcoming-lessons-title">
+            <h3 class="h6" id="upcoming-lessons-title">أقرب مواعيد الحصص · توقيت القاهرة</h3>
+            @if (scheduleLoading()) {
+              <p class="small text-muted mb-0" role="status">جاري تحميل المواعيد…</p>
+            } @else if (schedulePreview(); as preview) {
+              @if (preview.lessons.length) {
+                <ul class="small mb-0 pe-3">
+                  @for (lesson of preview.lessons.slice(0, 3); track lesson.date) {
+                    <li>{{ lessonDate(lesson.date) }} · الساعة <bdi>{{ lesson.time }}</bdi></li>
+                  }
+                </ul>
+              } @else {
+                <p class="small text-muted mb-0">مفيش حصص قادمة في المواعيد المعروضة. تقدر تراجع أيام المجموعة فوق.</p>
+              }
+            } @else {
+              <p class="small text-muted mb-0">تعذر تحميل تواريخ الحصص. مواعيد المجموعة الأسبوعية موضحة فوق.</p>
+            }
+          </section>
         </aside>
       </div>
     </div>

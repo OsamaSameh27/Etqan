@@ -1,0 +1,9 @@
+dialog { margin: auto; width: min(55rem, calc(100% - 2rem)); max-height: 90dvh; padding: clamp(1rem, 3vw, 2rem); border: 1px solid #e9e3db; border-radius: 1rem; }
+dialog::backdrop { background: #30251e99; }
+header, article { display: flex; justify-content: space-between; gap: .75rem; align-items: center; flex-wrap: wrap; }
+header { margin-bottom: 1rem; }
+h2 { font-size: 1.3rem; margin: 0; }
+article { padding: .85rem 0; border-top: 1px solid #e9e3db; }
+strong, h2 { overflow-wrap: anywhere; }
+small { display: block; color: #64564d; }
+iframe { width: 100%; height: 60dvh; border: 0; }

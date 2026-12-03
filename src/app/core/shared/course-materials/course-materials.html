@@ -1,0 +1,32 @@
+<button type="button" class="dashboard-action dashboard-action--secondary mt-2" (click)="show()">
+  <i class="fa-regular fa-folder-open" aria-hidden="true"></i> ملفات الكورس
+</button>
+<dialog #dialog dir="rtl" aria-label="ملفات الكورس" (close)="reset()">
+  <header>
+    <h2>{{ preview() ? title() : 'ملفات الكورس' }}</h2>
+    <button class="dashboard-action dashboard-action--secondary" type="button" (click)="dialog.close()">إغلاق</button>
+  </header>
+  @if (busy()) { <p role="status">جاري التحميل…</p> }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (preview(); as url) {
+    <button type="button" class="dashboard-action dashboard-action--secondary mb-2" (click)="clearPreview()">العودة للملفات</button>
+    <iframe [src]="url" [title]="title()"></iframe>
+  } @else {
+    @for (file of files(); track file.id) {
+      <article>
+        <div>
+          <strong>{{ file.title }}</strong>
+          <small>{{ file.createdAt ? dates.format(file.createdAt) : 'تاريخ الرفع غير متاح' }}
+            @if (teacher()) { · {{ file.scope === 'course' ? 'كل المجموعات' : 'مجموعة محددة' }} }
+          </small>
+        </div>
+        <div class="lesson-actions">
+          <button type="button" class="dashboard-action dashboard-action--primary" [disabled]="busy()" (click)="read(file, false)">فتح</button>
+          <button type="button" class="dashboard-action dashboard-action--secondary" [disabled]="busy()" (click)="read(file, true)">تحميل</button>
+        </div>
+      </article>
+    } @empty {
+      @if (!busy() && !error()) { <p>مفيش ملفات متاحة للكورس حاليًا.</p> }
+    }
+  }
+</dialog>

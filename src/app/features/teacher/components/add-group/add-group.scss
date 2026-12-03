@@ -11,10 +11,12 @@
   padding: 24px;
   z-index: 9999;
   backdrop-filter: blur(4px);
+  overflow-y: auto;
+  align-items: safe center;
 }
 
 .add-group-card {
-  max-width: 720px;
+  width: min(100%, 720px);
   margin: 0 auto;
   background: white;
   border-radius: $radius-lg;

@@ -85,6 +85,11 @@
   }
 }
 
+.dashboard-hub--member .dashboard-page.dashboard-lesson-page {
+  inline-size: 100%;
+  max-inline-size: none;
+}
+
 @media (width < 1050px) {
   .dashboard-hub--member :is(.profile-layout, .checkout-layout, .dashboard-panels) {
     grid-template-columns: minmax(0, 1fr);

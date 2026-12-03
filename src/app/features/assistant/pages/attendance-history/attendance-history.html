@@ -1,0 +1,208 @@
+@if (teacherView) {
+  <ng-container [ngTemplateOutlet]="historyContent" />
+} @else {
+  <app-dashboard-shell area="assistant">
+    <ng-container [ngTemplateOutlet]="historyContent" />
+  </app-dashboard-shell>
+}
+
+<ng-template #historyContent>
+  <section class="dashboard-page dashboard-lesson-page" dir="rtl">
+    <header class="dashboard-page-heading">
+      <span class="dashboard-page-heading__icon" aria-hidden="true">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+      </span>
+      <div>
+        <h1>سجل الحضور</h1>
+        <p>راجع الحضور المسجّل في مجموعاتك بتوقيت القاهرة.</p>
+      </div>
+    </header>
+
+    @if (notice()) {
+      <p class="alert alert-success" role="status">{{ notice() }}</p>
+    }
+
+    @if (correction; as edit) {
+      <form class="dashboard-panel lesson-panel" (ngSubmit)="saveCorrection()">
+        <h2 class="h5">
+          تصحيح حضور {{ edit.name }} · <bdi>{{ edit.date }}</bdi>
+        </h2>
+        <fieldset [disabled]="loading()">
+          <label class="d-block mb-2">
+            الحالة
+            <select class="form-select" name="status" [(ngModel)]="correctionStatus">
+              <option value="present">حاضر</option>
+              <option value="absent">غائب</option>
+              <option value="excused">غياب بعذر</option>
+            </select>
+          </label>
+          <label class="d-block mb-2">
+            سبب التصحيح
+            <textarea
+              class="form-control"
+              name="reason"
+              [(ngModel)]="correctionReason"
+              required
+              maxlength="500"
+            ></textarea>
+          </label>
+          <button
+            class="dashboard-action dashboard-action--primary"
+            type="submit"
+            [disabled]="correctionReason.trim().length < 3"
+          >
+            حفظ التصحيح
+          </button>
+          <button
+            class="dashboard-action dashboard-action--secondary"
+            type="button"
+            (click)="correction = null"
+          >
+            إلغاء
+          </button>
+        </fieldset>
+      </form>
+    }
+
+    @if (groups().length) {
+      <form class="dashboard-panel lesson-panel" (ngSubmit)="load()">
+        <fieldset [disabled]="loading() || !!correction">
+          <div class="row g-3 align-items-end">
+            <label class="col-md-4">
+              المجموعة
+              <select class="form-select" name="group" [(ngModel)]="groupId" required>
+                @for (group of groups(); track group.id) {
+                  <option [value]="group.id">{{ group.name }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="col-6 col-md-3">
+              من تاريخ
+              <input
+                class="form-control"
+                type="date"
+                name="from"
+                [(ngModel)]="from"
+                [max]="today"
+                required
+              />
+            </label>
+
+            <label class="col-6 col-md-3">
+              إلى تاريخ
+              <input
+                class="form-control"
+                type="date"
+                name="to"
+                [(ngModel)]="to"
+                [min]="from"
+                [max]="today"
+                required
+              />
+            </label>
+
+            <div class="col-md-2">
+              <button
+                class="dashboard-action dashboard-action--primary w-100"
+                type="submit"
+                [disabled]="!groupId || !from || !to"
+              >
+                عرض السجل
+              </button>
+            </div>
+          </div>
+        </fieldset>
+      </form>
+    }
+
+    @if (loading()) {
+      <div class="dashboard-loading lesson-loading" role="status">
+        <span class="spinner-border" aria-hidden="true"></span> جاري تحميل سجل الحضور…
+      </div>
+    } @else if (error()) {
+      <p class="alert alert-danger" role="alert">{{ error() }}</p>
+      @if (!groups().length || !from) {
+        <button
+          class="dashboard-action dashboard-action--secondary"
+          type="button"
+          (click)="initialize()"
+        >
+          إعادة المحاولة
+        </button>
+      }
+    } @else if (!groups().length) {
+      <div class="dashboard-panel dashboard-empty lesson-empty">
+        <strong>لسه مفيش مجموعات معيّنة لحسابك</strong>
+      </div>
+    } @else {
+      <div class="dashboard-panel lesson-panel lesson-controls">
+        <label>
+          <span>ابحث باسم الطالب في النتائج</span>
+          <input
+            #term
+            class="form-control"
+            type="search"
+            [value]="search()"
+            (input)="search.set(term.value)"
+          />
+        </label>
+      </div>
+
+      @for (session of visibleSessions(); track session.date) {
+        <article class="dashboard-panel lesson-panel">
+          <h2 class="h5">
+            حصة <bdi>{{ session.date }}</bdi> · الساعة <bdi>{{ session.time }}</bdi>
+          </h2>
+          @if (session.cancelled) {
+            <p class="lesson-badge" data-tone="absent">الحصة ملغاة</p>
+          } @else {
+            <p class="text-muted mb-2">
+              {{ session.finalized ? 'الحصة معتمدة' : 'الحصة غير معتمدة' }} · عدد الحالات المعروضة
+              {{ session.students.length }}
+            </p>
+          }
+
+          <ul class="list-group list-group-flush">
+            @for (student of session.students; track $index) {
+              <li class="list-group-item px-0 d-flex flex-wrap justify-content-between gap-2">
+                <div>
+                  <strong>{{ student.name }}</strong>
+                  <small class="d-block text-muted">سجّله {{ student.recordedBy }}</small>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <span class="lesson-badge" [attr.data-tone]="student.status">
+                    {{ statusLabels[student.status] }}
+                  </span>
+                  <span>{{ timeLabel(student.recordedAt) }}</span>
+                  @if (student.correctionReason) {
+                    <small class="text-muted">
+                      اتصحّح الساعة {{ timeLabel(student.correctedAt) }} ·
+                      {{ student.correctionReason }}
+                    </small>
+                  }
+                  @if (teacherView && session.finalized && student.studentId) {
+                    <button
+                      class="dashboard-action dashboard-action--secondary"
+                      type="button"
+                      [disabled]="!!correction"
+                      (click)="beginCorrection(session, student)"
+                    >
+                      تصحيح
+                    </button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </article>
+      } @empty {
+        <div class="dashboard-panel dashboard-empty lesson-empty">
+          <strong>{{
+            search().trim() ? 'مفيش حضور مطابق للاسم ده' : 'مفيش حضور مسجّل في الفترة دي'
+          }}</strong>
+        </div>
+      }
+    }
+  </section>
+</ng-template>

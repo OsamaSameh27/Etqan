@@ -1,10 +1,13 @@
+import { CourseMaterials } from '../../../../../core/shared/course-materials/course-materials';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   inject,
   OnInit,
+  viewChildren,
 } from '@angular/core';
+import { CourseMaterialUpload } from '../../../components/course-material-upload/course-material-upload';
 import { AddCourse } from '../../../components/add-course/add-course';
 import { AddcourseService } from '../../../services/addcourseservice';
 import { AuthServices } from '../../../../auth/services/auth.services';
@@ -13,11 +16,17 @@ import { Alerts } from '../../../../../core/utils/alerts';
 
 @Component({
   selector: 'app-your-courses',
-  imports: [ AddCourse],
+  imports: [CourseMaterials, AddCourse, CourseMaterialUpload],
   templateUrl: './your-courses.html',
   styleUrl: './your-courses.scss',
 })
 export class YourCourses {
+  private readonly uploads = viewChildren(CourseMaterialUpload);
+
+  canLeave() {
+    return !this.uploads().some((upload) => upload.saving() || upload.cancelling());
+  }
+
   selectedCourse: Course | null = null;
   isAddCourseOpen = false;
   isDeletingAll = false;

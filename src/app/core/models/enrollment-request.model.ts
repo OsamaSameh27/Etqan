@@ -3,6 +3,16 @@ import { Timestamp } from 'firebase/firestore';
 export type EnrollmentRequestStatus = 'pending' | 'approved' | 'rejected';
 export type EnrollmentPaymentMethod = 'cash-wallet' | 'instapay';
 
+export interface RejectedPaymentReceipt {
+  amount: number;
+  paymentMethod: EnrollmentPaymentMethod;
+  receiptUrl: string;
+  receiptPublicId: string;
+  createdAt: Timestamp;
+  reviewedAt: Timestamp;
+  rejectionReason: string;
+}
+
 export interface EnrollmentRequest {
   id?: string;
   studentId: string;
@@ -21,6 +31,8 @@ export interface EnrollmentRequest {
   receiptPublicId: string;
   status: EnrollmentRequestStatus;
   createdAt: Timestamp;
+  paymentMonth?: string;
+  previousReceipts?: RejectedPaymentReceipt[];
   reviewedAt?: Timestamp;
   rejectionReason?: string;
 }

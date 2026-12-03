@@ -1,0 +1,36 @@
+<app-dashboard-shell area="assistant">
+  <section class="dashboard-page" dir="rtl">
+    <header class="dashboard-page-heading">
+      <span class="dashboard-page-heading__icon" aria-hidden="true">
+        <i class="fa-solid fa-users"></i>
+      </span>
+      <div>
+        <h1>مجموعاتي</h1>
+        <p>المجموعات اللي المدرّس عيّنك عليها.</p>
+      </div>
+    </header>
+
+    @if (loading()) {
+      <p class="dashboard-loading lesson-loading" role="status">جاري تحميل المجموعات…</p>
+    } @else if (error()) {
+      <p class="alert alert-danger" role="alert">{{ error() }}</p>
+    } @else {
+      <div class="lesson-grid">
+      @for (group of groups(); track group.id) {
+        <article class="dashboard-panel lesson-panel">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <strong>{{ group.name }}</strong>
+            <a class="dashboard-action dashboard-action--secondary"
+              [routerLink]="['/dashboard/assistant/groups', group.id, 'calendar']">
+              <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+              مواعيد الحصص
+            </a>
+          </div>
+        </article>
+      } @empty {
+        <p class="dashboard-panel dashboard-empty lesson-empty">لسه مفيش مجموعات معيّنة لحسابك.</p>
+      }
+      </div>
+    }
+  </section>
+</app-dashboard-shell>

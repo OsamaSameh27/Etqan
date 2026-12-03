@@ -1,3 +1,4 @@
+import { requestSubscriptionMonth, subscriptionMonthLabel } from '../../../../../core/utils/subscription-month';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { Unsubscribe } from 'firebase/firestore';
@@ -26,6 +27,10 @@ type GroupAvailability = { currentStudents: number; maxStudents: number };
   styleUrl: './enrollment-requests.scss',
 })
 export class TeacherEnrollmentRequests {
+  paymentMonthLabel(request: EnrollmentRequest) {
+    return subscriptionMonthLabel(requestSubscriptionMonth(request));
+  }
+
   private authService = inject(AuthServices);
   private enrollmentService = inject(TeacherEnrollmentService);
   private groupService = inject(Addgroupservice);
@@ -101,7 +106,7 @@ export class TeacherEnrollmentRequests {
 
     const confirmed = await Alerts.confirmAction(
       'قبول طلب الاشتراك؟',
-      `سيتم إضافة ${request.studentName} إلى مجموعة ${request.groupName}.`,
+      `سيتم اعتماد اشتراك ${request.studentName} في ${request.groupName} لشهر ${this.paymentMonthLabel(request)}.`,
       'نعم، قبول الطلب',
     );
     if (!confirmed) return;
@@ -208,6 +213,8 @@ export class TeacherEnrollmentRequests {
         'request-not-pending': 'تمت مراجعة هذا الطلب بالفعل.',
         'group-not-found': 'المجموعة المرتبطة بالطلب غير موجودة.',
         'group-full': 'المجموعة مكتملة ولا يمكن إضافة طالب جديد.',
+        'already-paid': 'تم اعتماد دفعة لنفس الطالب عن الشهر ده بالفعل.',
+        'group-changed': 'الطالب مرتبط بمجموعة تانية في نفس الكورس.'
       };
       Alerts.error('تعذر تحديث الطلب', messages[error.code]);
       return;

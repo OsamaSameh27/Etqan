@@ -11,10 +11,12 @@
   padding: 24px;
   z-index: 9999;
   backdrop-filter: blur(4px);
+  overflow-y: auto;
+  align-items: safe center;
 }
 
 .add-course-card {
-  max-width: 720px;
+  width: min(100%, 720px);
   margin: 0 auto;
   background: white;
   border-radius: $radius-lg;
@@ -171,4 +173,10 @@
   .form-row {
     grid-template-columns: 1fr;
   }
+}
+
+.course-editor-page .add-course-card {
+  width: 100%;
+  max-width: none;
+  padding: clamp(1rem, 2vw, 2rem);
 }

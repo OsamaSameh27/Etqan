@@ -1,16 +1,18 @@
+import { CourseMaterials } from '../../../../core/shared/course-materials/course-materials';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Unsubscribe } from 'firebase/firestore';
 
 import { Enrollment } from '../../../../core/models/enrollment.model';
 import { Group } from '../../../../core/models/group.model';
+import { hasPaidSubscription, lastPaidSubscriptionMonth, subscriptionMonth, subscriptionMonthLabel } from '../../../../core/utils/subscription-month';
 import { getGroupScheduleParts } from '../../../../core/utils/group-schedule';
 import { AuthServices } from '../../../auth/services/auth.services';
 import { EnrollmentService } from '../../services/enrollment.service';
 
 @Component({
   selector: 'app-my-courses',
-  imports: [RouterLink],
+  imports: [CourseMaterials, RouterLink],
   templateUrl: './my-courses.html',
   styleUrl: './my-courses.scss',
 })
@@ -62,6 +64,22 @@ export class MyCourses {
     );
   }
 
+  get activeCount() {
+    return this.enrollments.filter((enrollment) => this.isActive(enrollment)).length;
+  }
+
+  isActive(enrollment: Enrollment) {
+    return hasPaidSubscription(enrollment);
+  }
+
+  lastPaidMonth(enrollment: Enrollment) {
+    return subscriptionMonthLabel(lastPaidSubscriptionMonth(enrollment));
+  }
+
+  needsRenewal(enrollment: Enrollment) {
+    return !this.isActive(enrollment) && lastPaidSubscriptionMonth(enrollment) <= subscriptionMonth();
+  }
+
   scheduleDays(enrollment: Enrollment) {
     const group = this.groups[enrollment.groupId];
     return group ? getGroupScheduleParts(group).days : 'الموعد غير متاح';
@@ -70,15 +88,6 @@ export class MyCourses {
   scheduleTime(enrollment: Enrollment) {
     const group = this.groups[enrollment.groupId];
     return group ? getGroupScheduleParts(group).time : 'تواصل مع المدرس';
-  }
-
-  joinedDate(enrollment: Enrollment) {
-    if (!enrollment.joinedAt?.toDate) return 'تاريخ غير متاح';
-    return new Intl.DateTimeFormat('ar-EG', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }).format(enrollment.joinedAt.toDate());
   }
 
   private async loadGroups(enrollments: Enrollment[]) {

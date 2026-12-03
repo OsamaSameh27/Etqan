@@ -1,9 +1,17 @@
-<section class="add-course-page" (click)="close()">
+<section [class]="standalonePage ? 'dashboard-page course-editor-page' : 'add-course-page'" dir="rtl" (click)="!standalonePage && close()">
+  @if (standalonePage) {
+    <header class="dashboard-page-heading">
+      <span class="dashboard-page-heading__icon" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span>
+      <div><h1>إنشاء دورة جديدة</h1></div>
+    </header>
+  }
   <div class="add-course-card" (click)="$event.stopPropagation()">
+    @if (!standalonePage) {
     <h2 class="page-title">
       {{ course() ? 'تعديل الدورة' : 'إنشاء دورة جديدة' }}
     </h2>
     <p class="page-subtitle">أدخل بيانات الدورة أدناه</p>
+    }
 
     <form class="course-form" [formGroup]="courseForm" (ngSubmit)="saveCourse()">
       <div class="form-group">

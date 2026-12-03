@@ -1,0 +1,168 @@
+@if (!assistantView) {
+  <ng-container [ngTemplateOutlet]="content" />
+} @else {
+  <app-dashboard-shell area="assistant">
+    <ng-container [ngTemplateOutlet]="content" />
+  </app-dashboard-shell>
+}
+
+<ng-template #content>
+  <section class="dashboard-page dashboard-lesson-page" dir="rtl">
+    <header class="dashboard-page-heading">
+      <span class="dashboard-page-heading__icon" aria-hidden="true">
+        <i class="fa-solid fa-calendar-days"></i>
+      </span>
+      <div>
+        <h1>مواعيد حصص المجموعة</h1>
+        @if (calendar(); as result) {
+          <p>{{ result.name }}</p>
+        }
+      </div>
+      <a class="btn dashboard-page-heading__refresh" [routerLink]="backRoute">
+        {{ studentView ? 'العودة لدوراتي' : 'العودة للمجموعات' }}
+      </a>
+    </header>
+
+    @if (loading()) {
+      <div class="dashboard-loading lesson-loading" role="status">
+        <span class="spinner-border" aria-hidden="true"></span> جاري تحميل المواعيد…
+      </div>
+    } @else if (error()) {
+      <div class="alert alert-danger" role="alert">{{ error() }}</div>
+      <button class="dashboard-action dashboard-action--secondary" type="button" (click)="load()">
+        إعادة المحاولة
+      </button>
+    } @else if (calendar(); as result) {
+      <div class="dashboard-panel lesson-panel">
+        <dl class="lesson-facts">
+          <div>
+            <dt>أيام المجموعة</dt>
+            <dd>{{ result.schedule || 'غير محددة' }}</dd>
+          </div>
+          @if (result.time) {
+            <div>
+              <dt>ساعة الحصة</dt>
+              <dd>
+                <bdi>{{ result.time }}</bdi>
+              </dd>
+            </div>
+          }
+          @if (result.location) {
+            <div>
+              <dt>المكان</dt>
+              <dd>{{ result.location }}</dd>
+            </div>
+          }
+          @if (result.firstDate; as firstDate) {
+            <div>
+              <dt>أول حصة حسب جدول المجموعة</dt>
+              <dd>
+                {{ dayLabel(firstDate) }} · <bdi>{{ firstDate.slice(0, 4) }}</bdi>
+              </dd>
+            </div>
+          }
+        </dl>
+
+        @if (studentView && result.courseId) {
+          <a
+            class="dashboard-action dashboard-action--secondary mb-3"
+            [routerLink]="['/course-details', result.courseId]"
+            ><i class="fa-solid fa-book-open" aria-hidden="true"></i> تفاصيل الكورس</a
+          >
+        }
+        <form class="lesson-controls" (ngSubmit)="load()">
+          <label>
+            شهر العرض
+            <input class="form-control" type="month" name="month" [(ngModel)]="month" required />
+          </label>
+          <button
+            class="dashboard-action dashboard-action--primary"
+            type="submit"
+            [disabled]="!month || !!cancellingDate()"
+          >
+            عرض الشهر
+          </button>
+          <div class="lesson-actions">
+            <button
+              class="dashboard-action dashboard-action--secondary"
+              type="button"
+              [disabled]="!!cancellingDate()"
+              (click)="moveMonth(-1)"
+            >
+              الشهر السابق
+            </button>
+            <button
+              class="dashboard-action dashboard-action--secondary"
+              type="button"
+              [disabled]="!!cancellingDate()"
+              (click)="moveMonth(1)"
+            >
+              الشهر التالي
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <section class="dashboard-panel lesson-panel">
+        <header class="lesson-section-heading">
+          <h2>{{ monthLabel(result.month) }}</h2>
+          <span class="lesson-badge"
+            ><bdi>{{ result.lessons.length }}</bdi> حصة</span
+          >
+        </header>
+        <div class="lesson-grid">
+          @for (lesson of result.lessons; track lesson.date) {
+            <article
+              class="lesson-row"
+              [class.lesson-row--highlight]="lesson.date === result.today"
+            >
+              <div class="lesson-row__body">
+                <span class="lesson-row__icon" aria-hidden="true"
+                  ><i class="fa-regular fa-calendar"></i
+                ></span>
+                <div>
+                  <h3>{{ dayLabel(lesson.date) }}</h3>
+                  <p>
+                    الساعة <bdi>{{ lesson.time || '—' }}</bdi> · توقيت القاهرة
+                  </p>
+                </div>
+              </div>
+              <div class="lesson-actions">
+                @if (lesson.cancelled) {
+                  <span class="lesson-badge" data-tone="absent">الحصة ملغاة</span>
+                } @else if (lesson.finalized) {
+                  <span class="lesson-badge" data-tone="present">تم اعتماد الحضور</span>
+                } @else if (lesson.date === result.today) {
+                  <span class="lesson-badge">النهارده</span>
+                }
+                @if (lesson.canCancel) {
+                  <button
+                    class="dashboard-action dashboard-action--danger"
+                    type="button"
+                    [disabled]="!!cancellingDate()"
+                    (click)="cancel(lesson.date)"
+                  >
+                    {{ cancellingDate() === lesson.date ? 'جاري الإلغاء…' : 'إلغاء الحصة' }}
+                  </button>
+                }
+                @if (lesson.canOpenAttendance) {
+                  <a
+                    class="dashboard-action dashboard-action--secondary"
+                    [routerLink]="['/dashboard/assistant/attendance', groupId, lesson.date]"
+                  >
+                    كشف الحضور
+                  </a>
+                }
+              </div>
+            </article>
+          } @empty {
+            <div class="dashboard-empty lesson-empty">
+              <i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i>
+              <strong>مفيش مواعيد مسجّلة للمجموعة في الشهر ده</strong>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  </section>
+</ng-template>

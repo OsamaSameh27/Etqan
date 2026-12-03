@@ -106,6 +106,7 @@
                 <h3>{{ request.courseTitle }}</h3>
                 <dl>
                   <div><dt><i class="fa-solid fa-users"></i> المجموعة</dt><dd>{{ request.groupName }}</dd></div>
+                  <div><dt><i class="fa-regular fa-calendar-check"></i> شهر الاشتراك</dt><dd>{{ paymentMonthLabel(request) }}</dd></div>
                   <div><dt><i class="fa-solid fa-money-bill-transfer"></i> التحويل</dt><dd>{{ paymentMethodLabel(request) }}</dd></div>
                   <div><dt><i class="fa-solid fa-coins"></i> المبلغ</dt><dd>{{ request.amount }} جنيه</dd></div>
                   <div>

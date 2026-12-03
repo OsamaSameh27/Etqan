@@ -73,7 +73,7 @@
     </nav>
 
     <div class="dashboard-rail__footer">
-      @if (area() !== 'admin' && user()?.name; as name) {
+      @if ((area() === 'teacher' || area() === 'student') && user()?.name; as name) {
         <a [routerLink]="[home(), 'profile']" class="dashboard-account" (click)="closeMenu()">
           <i class="fa-solid fa-circle-user" aria-hidden="true"></i> <span>{{ name }}</span>
         </a>
@@ -92,6 +92,7 @@
   </ng-template>
 
   <div class="dashboard-content">
+    <ng-content />
     <router-outlet />
   </div>
 </div>

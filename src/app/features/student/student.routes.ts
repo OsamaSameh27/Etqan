@@ -20,12 +20,25 @@ export const studentRoutes: Routes = [
         loadComponent: () => import('./pages/my-courses/my-courses').then((m) => m.MyCourses),
       },
       {
+        path: 'groups/:groupId/calendar',
+        title: 'جدول الحصص | إتقان',
+        data: { studentView: true },
+        loadComponent: () =>
+          import('../../core/shared/group-calendar/group-calendar').then((m) => m.GroupCalendarPage),
+      },
+      {
         path: 'enroll/:courseId/:groupId',
         title: 'إتمام الاشتراك | إتقان',
         loadComponent: () =>
           import('./pages/enrollment-checkout/enrollment-checkout').then(
             (m) => m.EnrollmentCheckout,
           ),
+      },
+      {
+        path: 'attendance',
+        title: 'الحضور والغياب | إتقان',
+        loadComponent: () =>
+          import('./pages/attendance/attendance').then((m) => m.Attendance),
       },
       {
         path: 'requests',

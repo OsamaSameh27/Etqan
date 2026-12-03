@@ -1,0 +1,102 @@
+import { Component, ElementRef, OnDestroy, inject, input, signal, viewChild } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { AuthServices } from '../../../features/auth/services/auth.services';
+
+interface Material {
+  id: string;
+  title: string;
+  createdAt: number | null;
+  scope: 'course' | 'group';
+}
+
+@Component({
+  selector: 'app-course-materials',
+  templateUrl: './course-materials.html',
+  styleUrl: './course-materials.scss',
+})
+export class CourseMaterials implements OnDestroy {
+  readonly courseId = input.required<string>();
+  readonly teacher = input(false);
+  private readonly auth = inject(AuthServices);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private controller?: AbortController;
+  private objectUrl = '';
+  readonly files = signal<Material[]>([]);
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly preview = signal<SafeResourceUrl | null>(null);
+  readonly title = signal('');
+  readonly dates = new Intl.DateTimeFormat('ar-EG', {
+    dateStyle: 'long', timeStyle: 'short', timeZone: 'Africa/Cairo',
+  });
+
+  private async request(path: string, signal: AbortSignal) {
+    const user = await this.auth.getCurrentUser();
+    if (!user) throw new Error('سجّل الدخول أولًا.');
+    const response = await fetch('http://localhost:3000/courses/' + encodeURIComponent(this.courseId()) + '/materials' + path, {
+      headers: { Authorization: 'Bearer ' + await user.getIdToken() }, signal, cache: 'no-store',
+    });
+    if (!response.ok) {
+      const problem = await response.json().catch(() => null);
+      throw new Error(problem?.message || 'تعذر تحميل ملفات الكورس.');
+    }
+    return response;
+  }
+
+  private async run(action: (signal: AbortSignal) => Promise<void>) {
+    this.controller?.abort();
+    const controller = new AbortController();
+    this.controller = controller;
+    this.busy.set(true);
+    this.error.set('');
+    try { await action(controller.signal); }
+    catch (error) {
+      if (!controller.signal.aborted) this.error.set(error instanceof Error ? error.message : 'تعذر تحميل الملف.');
+    } finally {
+      if (this.controller === controller) this.busy.set(false);
+    }
+  }
+
+  show() {
+    this.dialog().nativeElement.showModal();
+    this.files.set([]);
+    void this.run(async (signal) => {
+      const files: Material[] = await (await this.request('', signal)).json();
+      if (!signal.aborted) this.files.set(files);
+    });
+  }
+
+  read(file: Material, download: boolean) {
+    void this.run(async (signal) => {
+      const bytes = await (await this.request('/' + encodeURIComponent(file.id), signal)).blob();
+      if (signal.aborted) return;
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      if (download) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = file.title + '.pdf';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      } else {
+        this.clearPreview();
+        this.objectUrl = url;
+        this.title.set(file.title);
+        this.preview.set(this.sanitizer.bypassSecurityTrustResourceUrl(url));
+      }
+    });
+  }
+
+  clearPreview() {
+    this.preview.set(null);
+    if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
+    this.objectUrl = '';
+  }
+
+  reset() {
+    this.controller?.abort();
+    this.clearPreview();
+  }
+
+  ngOnDestroy() { this.reset(); }
+}

@@ -1,1 +1,138 @@
-<p>attendance works!</p>
+<section class="dashboard-page dashboard-lesson-page" dir="rtl">
+  <header class="dashboard-page-heading">
+    <span class="dashboard-page-heading__icon" aria-hidden="true">
+      <i class="fa-solid fa-clipboard-check"></i>
+    </span>
+    <div>
+      <h1>الحضور والغياب</h1>
+      <p>راجع حضورك في الحصص اللي اتعمدت في مجموعاتك.</p>
+    </div>
+  </header>
+
+  <form class="dashboard-panel lesson-panel" (ngSubmit)="load()">
+    <fieldset class="lesson-controls" [disabled]="loading()">
+      <label>
+        <span>الشهر</span>
+        <input
+          class="form-control"
+          type="month"
+          name="month"
+          [(ngModel)]="month"
+          [max]="currentMonth"
+          required
+        />
+      </label>
+      @if (activeMonth() && !error()) {
+        <label>
+          <span>المجموعة</span>
+          <select
+            #group
+            class="form-select"
+            [value]="groupFilter()"
+            (change)="groupFilter.set(group.value)"
+          >
+            <option value="">كل المجموعات</option>
+            @for (entry of groups(); track entry[0]) {
+              <option [value]="entry[0]">{{ entry[1] }}</option>
+            }
+          </select>
+        </label>
+      }
+      <button class="dashboard-action dashboard-action--primary" type="submit" [disabled]="!month">
+        <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+        عرض الشهر
+      </button>
+    </fieldset>
+  </form>
+
+  @if (loading()) {
+    <div class="dashboard-loading lesson-loading" role="status">
+      <span class="spinner-border" aria-hidden="true"></span>
+      جاري تحميل سجل حضورك…
+    </div>
+  } @else if (error()) {
+    <div class="dashboard-panel" role="alert">
+      <p>{{ error() }}</p>
+      <button class="dashboard-action dashboard-action--secondary" type="button" (click)="load()">
+        إعادة المحاولة
+      </button>
+    </div>
+  } @else if (activeMonth()) {
+    <div class="attendance-stats" role="group" aria-label="تصفية حسب حالة الحضور">
+      @for (filter of filters; track filter.value) {
+        <button
+          class="dashboard-stat attendance-stat"
+          [class]="filter.tone"
+          type="button"
+          [attr.aria-pressed]="statusFilter() === filter.value"
+          (click)="statusFilter.set(filter.value)"
+        >
+          <span class="dashboard-stat__icon" aria-hidden="true"><i [class]="filter.icon"></i></span>
+          <div>
+            <strong>{{ filter.value ? totals()[filter.value] : groupRecords().length }}</strong>
+            <span>{{ filter.label }}</span>
+          </div>
+        </button>
+      }
+    </div>
+
+    <section class="dashboard-panel lesson-panel">
+      <header class="lesson-section-heading">
+        <h2>سجل {{ monthLabel(activeMonth()) }}</h2>
+        @if (visibleRecords().length) {
+          <span class="lesson-badge"
+            ><bdi>{{ visibleRecords().length }}</bdi> حصة</span
+          >
+        }
+      </header>
+      @for (record of visibleRecords(); track record.id) {
+        <article class="lesson-row">
+          <div class="lesson-row__body">
+            <span class="lesson-row__icon" aria-hidden="true"
+              ><i class="fa-regular fa-calendar-check"></i
+            ></span>
+            <div>
+              <h3>{{ record.groupName }}</h3>
+              <p>
+                {{ dayLabel(record.date) }}
+                @if (record.time) {
+                  · الساعة <bdi>{{ record.time }}</bdi>
+                }
+              </p>
+            </div>
+          </div>
+          <div class="lesson-actions">
+            @if (record.corrected) {
+              <small class="text-muted">تم تصحيح الحالة</small>
+            }
+            <span class="lesson-badge" [attr.data-tone]="record.status">{{
+              statusLabels[record.status]
+            }}</span>
+          </div>
+        </article>
+      } @empty {
+        <div class="dashboard-empty lesson-empty">
+          <i class="fa-regular fa-clipboard" aria-hidden="true"></i>
+          @if (groupRecords().length) {
+            <strong>مفيش حصص مطابقة للفلتر</strong>
+            <button
+              class="dashboard-action dashboard-action--secondary"
+              type="button"
+              (click)="statusFilter.set('')"
+            >
+              عرض كل الحالات
+            </button>
+          } @else {
+            <strong>مفيش حضور معتمد في الفترة دي</strong>
+            <p>تقدر تشوف مواعيد الحصص من صفحة دوراتي.</p>
+            <a
+              class="dashboard-action dashboard-action--secondary"
+              routerLink="/dashboard/student/my-courses"
+              >عرض دوراتي</a
+            >
+          }
+        </div>
+      }
+    </section>
+  }
+</section>

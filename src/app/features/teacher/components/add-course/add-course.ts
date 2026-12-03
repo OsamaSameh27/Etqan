@@ -1,4 +1,5 @@
 import { Component, inject, input, output } from '@angular/core';
+import { Router } from '@angular/router';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AddcourseService } from '../../services/addcourseservice';
 import { Timestamp } from 'firebase/firestore';
@@ -40,7 +41,11 @@ export class AddCourse {
   }
 
   close() {
-    this.closeModal.emit();
+    if (this.standalonePage) {
+      void this.router.navigateByUrl('/dashboard/teacher/your-courses');
+    } else {
+      this.closeModal.emit();
+    }
   }
 
   private fb = inject(NonNullableFormBuilder);
@@ -58,6 +63,9 @@ export class AddCourse {
   private addCourseService = inject(AddcourseService);
   private authServices = inject(AuthServices);
   private yourCourses = inject(YourCourses, { optional: true });
+
+  readonly standalonePage = !this.yourCourses;
+  private readonly router = inject(Router);
 
   async saveCourse() {
     if (this.courseForm.invalid) {
@@ -107,7 +115,7 @@ export class AddCourse {
       }
 
       await this.yourCourses?.loadCourses();
-      this.closeModal.emit();
+      this.close();
     } catch (error) {
       console.error('Error adding course:', error);
       Alerts.error('تعذر الحفظ', 'حدث خطأ أثناء حفظ الدورة. حاول مرة أخرى.');

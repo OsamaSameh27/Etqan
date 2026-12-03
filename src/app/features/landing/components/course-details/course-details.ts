@@ -9,6 +9,7 @@ import { Addgroupservice } from '../../../teacher/services/addgroupservice';
 import { Group } from '../../../../core/models/group.model';
 import { getGroupScheduleParts } from '../../../../core/utils/group-schedule';
 import { Alerts } from '../../../../core/utils/alerts';
+import { enrollmentEligibilityError } from '../../../../core/utils/enrollment-grade';
 
 
 @Component({
@@ -124,6 +125,13 @@ export class CourseDetails {
     }
 
     if (user?.role === 'student') {
+      const error = enrollmentEligibilityError(
+        user.studentGrade, this.course.grade, user.studentTrack, this.course.subject,
+      );
+      if (error) {
+        Alerts.error('المجموعة غير متاحة للاشتراك', error);
+        return;
+      }
       await this.router.navigateByUrl(enrollmentUrl);
       return;
     }

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import type { Unsubscribe } from 'firebase/firestore';
 
 import { Course } from '../../../../../core/models/course.model';
+import { hasPaidSubscription } from '../../../../../core/utils/subscription-month';
 import { Enrollment } from '../../../../../core/models/enrollment.model';
 import {
   EnrollmentRequest,
@@ -73,7 +74,7 @@ export class TeacherOverview {
     this.unsubscribeEnrollments = this.enrollmentService.listenToTeacherEnrollments(
       firebaseUser.uid,
       (enrollments) => {
-        this.enrollments = enrollments;
+        this.enrollments = enrollments.filter((enrollment) => hasPaidSubscription(enrollment));
         this.isLoadingEnrollments = false;
         this.cdr.detectChanges();
       },

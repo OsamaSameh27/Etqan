@@ -3,9 +3,10 @@
 .admin-hub {
   .academic-page {
     container: academic / inline-size;
-    max-width: 92rem;
+    width: 100%;
+    min-width: 0;
     margin-inline: auto;
-    padding: clamp(1rem, 4vw, 3rem);
+    padding: clamp(1rem, 3vw, 2.5rem);
   }
 
   .academic-heading {
@@ -13,14 +14,14 @@
     align-items: center;
     gap: clamp(0.75rem, 2vw, 1.25rem);
     margin-bottom: 1.25rem;
-    padding: clamp(1rem, 3vw, 2rem);
+    padding: clamp(1rem, 2.5vw, 1.75rem);
     border-radius: $radius-lg;
     background: linear-gradient(125deg, #6b442e, #33251e 62%);
     color: #fff;
 
     h1 {
       margin: 0 0 0.4rem;
-      font-size: clamp(1.65rem, 3.5vw, 2.5rem);
+      font-size: clamp(1.45rem, 3vw, 2.1rem);
       font-weight: 800;
     }
     p {

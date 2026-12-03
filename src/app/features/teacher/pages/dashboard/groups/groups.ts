@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AddGroup } from '../../../components/add-group/add-group';
 import { Course } from '../../../../../core/models/course.model';
 import { AddcourseService } from '../../../services/addcourseservice';
@@ -9,7 +10,7 @@ import { Alerts } from '../../../../../core/utils/alerts';
 
 @Component({
   selector: 'app-groups',
-  imports: [AddGroup],
+  imports: [AddGroup, RouterLink],
   templateUrl: './groups.html',
   styleUrl: './groups.scss',
 })
