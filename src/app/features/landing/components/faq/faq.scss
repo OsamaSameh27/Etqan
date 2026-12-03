@@ -1,10 +1,7 @@
 @use './../../../../../styles/variables.scss' as *;
 
 .faq-section {
-  &__header {
-    max-width: 44rem;
-    margin-top: 100px;
-  }
+  &__header { max-width: 44rem; margin-top: 100px; }
 
   &__title {
     color: $text-dark;
@@ -27,15 +24,8 @@
     }
   }
 
-  &__subtitle {
-    color: $text-light;
-    font-size: 1.15rem;
-    line-height: 1.8;
-  }
-
-  &__accordion {
-    max-width: 56rem;
-  }
+  &__subtitle { color: $text-light; font-size: 1.15rem; line-height: 1.8; }
+  &__accordion { max-width: 56rem; }
 
   &__item {
     background: rgba(255, 255, 255, 0.95);
@@ -58,29 +48,27 @@
       background: linear-gradient(90deg, $primary, $secondary);
       transition: width 0.4s ease;
     }
-
-    &:last-child {
-      margin-bottom: 0;
-    }
-
+    &:last-child { margin-bottom: 0; }
     &:hover {
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
       border-color: rgba($primary, 0.25) !important;
-
-      &::before {
-        width: 100%;
-      }
+      &::before { width: 100%; }
     }
   }
 
   &__button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
     background: transparent;
     box-shadow: none;
     color: $text-dark;
     font-size: 1.1rem;
     font-weight: 700;
     line-height: 1.6;
-    padding: 1.5rem 1.75rem;
+    text-align: start;
+    padding: 1.5rem 1.75rem 1.5rem 3.25rem;
     transition: all 0.3s ease;
 
     &:not(.collapsed) {
@@ -89,21 +77,20 @@
       color: $primary;
       padding-bottom: 0.5rem;
     }
-
-    &:focus {
-      border-color: transparent;
-      box-shadow: none;
-    }
+    &:focus { border-color: transparent; box-shadow: none; }
+    & > .faq-section__question { flex: 1 1 auto; text-align: start; }
 
     &::after {
+      position: absolute;
+      top: 50%;
+      left: 1.75rem;
+      margin: 0;
+      transform: translateY(-50%);
       background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%238B5E3C'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
       transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
       filter: drop-shadow(0 2px 4px rgba($primary, 0.2));
     }
-
-    &:not(.collapsed)::after {
-      transform: rotate(-180deg);
-    }
+    &:not(.collapsed)::after { transform: translateY(-50%) rotate(-180deg); }
   }
 
   &__body {
@@ -120,44 +107,28 @@
   .faq-section {
     &__title {
       font-size: 2rem;
-
-      &::after {
-        width: 50px;
-        height: 3px;
-      }
+      &::after { width: 50px; height: 3px; }
     }
-    &__subtitle {
-      font-size: 1.05rem;
-    }
+    &__subtitle { font-size: 1.05rem; }
     &__button {
       font-size: 1.05rem;
-      padding: 1.25rem 1.5rem;
+      padding: 1.25rem 1.5rem 1.25rem 3rem;
+      &::after { left: 1.5rem; }
     }
-    &__body {
-      padding: 0.25rem 1.5rem 1.25rem;
-      font-size: 0.95rem;
-    }
+    &__body { padding: 0.25rem 1.5rem 1.25rem; font-size: 0.95rem; }
   }
 }
 
 @media (max-width: 575.98px) {
   .faq-section {
-    &__title {
-      font-size: 1.6rem;
-    }
-    &__subtitle {
-      font-size: 0.98rem;
-    }
+    &__title { font-size: 1.6rem; }
+    &__subtitle { font-size: 0.98rem; }
     &__button {
       font-size: 1rem;
-      padding: 1.1rem 1.25rem;
+      padding: 1.1rem 1.25rem 1.1rem 2.75rem;
+      &::after { left: 1.25rem; }
     }
-    &__body {
-      padding: 0.2rem 1.25rem 1.25rem;
-      font-size: 0.92rem;
-    }
-    &__item {
-      border-radius: $radius-md !important;
-    }
+    &__body { padding: 0.2rem 1.25rem 1.25rem; font-size: 0.92rem; }
+    &__item { border-radius: $radius-md !important; }
   }
 }

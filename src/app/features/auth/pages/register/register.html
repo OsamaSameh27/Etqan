@@ -350,7 +350,7 @@
                   class="input-box"
                   [class.is-invalid]="
                     registerForm.controls.guardianPhone.touched &&
-                    registerForm.controls.guardianPhone.invalid
+                    (registerForm.controls.guardianPhone.invalid || registerForm.hasError('sameStudentGuardianPhone'))
                   "
                 >
                   <i class="fa-solid fa-person-circle-check"></i>
@@ -365,23 +365,24 @@
                   />
                 </div>
 
-                @if (
-                  registerForm.controls.guardianPhone.touched &&
-                  registerForm.controls.guardianPhone.errors?.['required']
-                ) {
+                @if (registerForm.controls.guardianPhone.touched && registerForm.controls.guardianPhone.errors?.['required']) {
                   <p class="error-msg text-danger">
                     <i class="fa-solid fa-circle-exclamation me-1"></i>
                     رقم ولي الأمر مطلوب
                   </p>
                 }
 
-                @if (
-                  registerForm.controls.guardianPhone.touched &&
-                  registerForm.controls.guardianPhone.errors?.['pattern']
-                ) {
+                @if (registerForm.controls.guardianPhone.touched && registerForm.controls.guardianPhone.errors?.['pattern']) {
                   <p class="error-msg text-danger">
                     <i class="fa-solid fa-circle-exclamation me-1"></i>
                     رقم ولي الأمر يجب أن يكون 11 رقمًا
+                  </p>
+                }
+
+                @if (registerForm.controls.guardianPhone.touched && registerForm.hasError('sameStudentGuardianPhone')) {
+                  <p class="error-msg text-danger">
+                    <i class="fa-solid fa-circle-exclamation me-1"></i>
+                    رقم ولي الأمر يجب أن يختلف عن رقم الطالب
                   </p>
                 }
               </div>

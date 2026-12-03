@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 
 import { passwordMatchValidator } from '../../../../core/validators/password-match.validator';
 import { AuthServices } from '../../services/auth.services';
@@ -13,6 +13,16 @@ import { UserService } from '../../../../core/services/user-service';
 import { auth, db } from '../../../../core/firebase';
 import { collection, doc, getDoc, runTransaction, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
 
+function studentGuardianPhoneValidator(): ValidatorFn {
+  return (control: AbstractControl) => {
+    if (control.get('role')?.value !== 'student') return null;
+    const studentPhone = control.get('phone')?.value;
+    const guardianPhone = control.get('guardianPhone')?.value;
+    return studentPhone && guardianPhone && studentPhone === guardianPhone
+      ? { sameStudentGuardianPhone: true }
+      : null;
+  };
+}
 @Component({
   selector: 'app-register',
   imports: [ReactiveFormsModule, RouterLink, Breadcrumbs],
@@ -93,7 +103,7 @@ export class Register {
       grades: [[] as string[]],
     },
     {
-      validators: passwordMatchValidator(),
+      validators: [passwordMatchValidator(), studentGuardianPhoneValidator()],
     },
   );
 
