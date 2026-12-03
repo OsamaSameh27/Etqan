@@ -93,7 +93,14 @@ export class CourseMaterials implements OnDestroy {
 
   async deleteFile(file: Material) {
     if (!this.teacher() || this.busy()) return;
-    const confirmed = await Alerts.confirm('حذف الملف؟', `سيتم حذف «${file.title}» من التخزين ومن قائمة ملفات الكورس.`);
+    const dialog = this.dialog().nativeElement;
+    dialog.close();
+    let confirmed = false;
+    try {
+      confirmed = await Alerts.confirm('حذف الملف؟', `سيتم حذف «${file.title}» من التخزين ومن قائمة ملفات الكورس.`);
+    } finally {
+      if (!dialog.open) dialog.showModal();
+    }
     if (!confirmed) return;
 
     this.deletingId.set(file.id);
