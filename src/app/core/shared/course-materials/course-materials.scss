@@ -1,3 +1,13 @@
+:host { display: inline-flex; }
+.course-materials-trigger {
+  min-height: 2.6rem;
+  padding: .5rem .9rem;
+  margin: 0;
+  border-radius: .65rem;
+  gap: .5rem;
+  white-space: nowrap;
+}
+
 dialog { margin: auto; width: min(55rem, calc(100% - 2rem)); max-height: 90dvh; overflow: auto; padding: clamp(1rem, 3vw, 2rem); border: 1px solid #e9e3db; border-radius: 1rem; }
 dialog::backdrop { background: #30251e99; }
 dialog.confirming { width: min(28rem, calc(100% - 2rem)); max-height: none; overflow: hidden; padding: 0; }

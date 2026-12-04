@@ -1,4 +1,4 @@
-<button type="button" class="dashboard-action dashboard-action--secondary" (click)="show()">
+<button type="button" class="dashboard-action dashboard-action--secondary course-materials-trigger" (click)="show()">
   <i class="fa-regular fa-folder-open" aria-hidden="true"></i> ملفات الكورس
 </button>
 <dialog #dialog dir="rtl" [class.confirming]="!!pendingDelete()" aria-label="ملفات الكورس" (close)="reset()" (cancel)="onDialogCancel($event)">
