@@ -97,8 +97,10 @@
                 </div>
               </div>
               @if (item.id; as courseId) {
-                <app-course-material-upload [courseId]="courseId" />
-                <app-course-materials [courseId]="courseId" [teacher]="true" />
+                <div class="course-card__materials">
+                  <app-course-material-upload [courseId]="courseId" />
+                  <app-course-materials [courseId]="courseId" [teacher]="true" />
+                </div>
               }
             </div>
           </article>
