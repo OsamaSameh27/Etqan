@@ -1,5 +1,5 @@
 import { Service } from '@angular/core';
-import { collection, doc, getDoc, increment, onSnapshot, query, runTransaction, serverTimestamp, where } from 'firebase/firestore';
+import { arrayRemove, collection, doc, getDoc, increment, onSnapshot, query, runTransaction, serverTimestamp, where } from 'firebase/firestore';
 
 import { db } from '../../../core/firebase';
 import {
@@ -48,9 +48,13 @@ export class EnrollmentService {
   async createEnrollmentRequest(request: EnrollmentRequest & { paymentMonth: string }) {
     const requestId = `${request.studentId}_${request.courseId}_${request.paymentMonth}`;
     const requestRef = doc(db, 'enrollmentRequests', requestId);
+    const userRef = doc(db, 'users', request.studentId);
 
     await runTransaction(db, async (transaction) => {
-      const currentRequest = await transaction.get(requestRef);
+      const [currentRequest, userSnapshot] = await Promise.all([
+        transaction.get(requestRef),
+        transaction.get(userRef),
+      ]);
 
       const previous = currentRequest.data() as EnrollmentRequest | undefined;
       if (previous?.status === 'pending' || previous?.status === 'approved') {
@@ -83,6 +87,11 @@ export class EnrollmentService {
       if (!currentRequest.exists()) {
         const courseRef = doc(db, 'courses', request.courseId);
         transaction.update(courseRef, { requestCount: increment(1) });
+      }
+      if (userSnapshot.exists()) {
+        transaction.update(userRef, {
+          hiddenEnrollmentIds: arrayRemove(`${request.studentId}_${request.courseId}`),
+        });
       }
     });
 

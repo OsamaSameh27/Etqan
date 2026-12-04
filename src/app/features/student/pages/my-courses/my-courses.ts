@@ -9,6 +9,9 @@ import { hasPaidSubscription, lastPaidSubscriptionMonth, subscriptionMonth, subs
 import { getGroupScheduleParts } from '../../../../core/utils/group-schedule';
 import { AuthServices } from '../../../auth/services/auth.services';
 import { EnrollmentService } from '../../services/enrollment.service';
+import { Alerts } from '../../../../core/utils/alerts';
+import { arrayUnion, doc, updateDoc } from 'firebase/firestore';
+import { db } from '../../../../core/firebase';
 
 @Component({
   selector: 'app-my-courses',
@@ -24,6 +27,7 @@ export class MyCourses {
 
   enrollments: Enrollment[] = [];
   groups: Record<string, Group> = {};
+  hiddenEnrollmentIds: string[] = [];
   isLoading = true;
   loadFailed = false;
 
@@ -47,12 +51,15 @@ export class MyCourses {
       return;
     }
 
+    const profile = await this.authService.getUserData(firebaseUser.uid);
+    this.hiddenEnrollmentIds = profile?.hiddenEnrollmentIds ?? [];
+
     this.unsubscribeEnrollments = this.enrollmentService.listenToStudentEnrollments(
       firebaseUser.uid,
       (enrollments) => {
         this.enrollments = enrollments;
         this.isLoading = false;
-        void this.loadGroups(enrollments);
+        void this.loadGroups(this.visibleEnrollments);
         this.cdr.detectChanges();
       },
       (error) => {
@@ -65,7 +72,13 @@ export class MyCourses {
   }
 
   get activeCount() {
-    return this.enrollments.filter((enrollment) => this.isActive(enrollment)).length;
+    return this.visibleEnrollments.filter((enrollment) => this.isActive(enrollment)).length;
+  }
+
+  get visibleEnrollments() {
+    return this.enrollments.filter((enrollment) =>
+      !this.hiddenEnrollmentIds.includes(enrollment.id ?? `${enrollment.studentId}_${enrollment.courseId}`),
+    );
   }
 
   isActive(enrollment: Enrollment) {
@@ -88,6 +101,30 @@ export class MyCourses {
   scheduleTime(enrollment: Enrollment) {
     const group = this.groups[enrollment.groupId];
     return group ? getGroupScheduleParts(group).time : 'تواصل مع المدرس';
+  }
+
+  async removeExpiredEnrollment(enrollment: Enrollment): Promise<void> {
+    if (!this.needsRenewal(enrollment)) return;
+    const confirmed = await Alerts.confirmAction(
+      'إزالة الكورس من دوراتي؟',
+      'هيختفي الكورس من قائمتك، لكن سجل اشتراكك ومدفوعاتك هيفضل محفوظًا.',
+      'إزالة الكورس',
+    );
+    if (!confirmed) return;
+
+    try {
+      const user = await this.authService.getCurrentUser();
+      if (!user) throw new Error('سجّل الدخول مرة أخرى.');
+      const enrollmentId = enrollment.id ?? `${user.uid}_${enrollment.courseId}`;
+      await updateDoc(doc(db, 'users', user.uid), {
+        hiddenEnrollmentIds: arrayUnion(enrollmentId),
+      });
+      this.hiddenEnrollmentIds = [...new Set([...this.hiddenEnrollmentIds, enrollmentId])];
+      this.cdr.detectChanges();
+      Alerts.success('تمت إزالة الكورس', 'يمكنك تجديد الاشتراك من صفحة الكورسات في أي وقت.');
+    } catch (error) {
+      Alerts.error('تعذر إزالة الكورس', error instanceof Error ? error.message : 'حاول مرة أخرى.');
+    }
   }
 
   private async loadGroups(enrollments: Enrollment[]) {

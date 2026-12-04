@@ -9,6 +9,29 @@
   > p, dt, dd, &__top small { font-size: .85rem; }
 }
 
+.dashboard-enrollment-card__top small {
+  display: inline-flex;
+  align-items: center;
+  padding: .35rem .7rem;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.subscription-status--active {
+  color: #146c43;
+  background: #d1e7dd;
+}
+
+.subscription-status--expired {
+  color: #b02a37;
+  background: #f8d7da;
+}
+
+.subscription-status--upcoming {
+  color: #755b00;
+  background: #fff3cd;
+}
+
 @media (max-width: 480px) {
   .lesson-actions > a { flex: 1 1 auto; }
 }

@@ -30,7 +30,7 @@
         </button>
       </div>
     </div>
-  } @else if (enrollments.length) {
+  } @else if (visibleEnrollments.length) {
     <section class="dashboard-panel">
       <header class="dashboard-panel__header">
         <div>
@@ -40,17 +40,21 @@
       </header>
 
       <div class="dashboard-enrollment-grid my-courses-grid">
-        @for (enrollment of enrollments; track enrollment.id) {
+        @for (enrollment of visibleEnrollments; track enrollment.id) {
           <article class="dashboard-enrollment-card">
             <div class="dashboard-enrollment-card__top">
               <span><i class="fa-solid fa-book-open"></i></span>
-              <small>{{
-                isActive(enrollment)
-                  ? 'اشتراك ساري'
-                  : needsRenewal(enrollment)
-                    ? 'انتهى الاشتراك'
-                    : 'الاشتراك يبدأ لاحقًا'
-              }}</small>
+              <small
+                [class.subscription-status--active]="isActive(enrollment)"
+                [class.subscription-status--expired]="needsRenewal(enrollment)"
+                [class.subscription-status--upcoming]="!isActive(enrollment) && !needsRenewal(enrollment)"
+              >{{
+                  isActive(enrollment)
+                    ? 'اشتراك ساري'
+                    : needsRenewal(enrollment)
+                      ? 'انتهى الاشتراك'
+                      : 'الاشتراك يبدأ لاحقًا'
+                }}</small>
             </div>
             <h2>{{ enrollment.courseTitle }}</h2>
             <p>{{ enrollment.groupName }}</p>
@@ -93,6 +97,14 @@
                   جدد اشتراكك
                   <i class="fa-solid fa-arrow-left"></i>
                 </a>
+                <button
+                  type="button"
+                  class="dashboard-action dashboard-action--danger"
+                  (click)="removeExpiredEnrollment(enrollment)"
+                >
+                  <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                  إزالة الكورس
+                </button>
               }
               @if (isActive(enrollment)) {
                 <app-course-materials [courseId]="enrollment.courseId" />

@@ -7,6 +7,7 @@ export interface User {
   studentTrack?: 'علمي' | 'أدبي';
   role: 'student' | 'teacher' | 'admin' | 'assistant';
   image?: string;
+  hiddenEnrollmentIds?: string[];
 
   // Teacher data
   subject?: string;

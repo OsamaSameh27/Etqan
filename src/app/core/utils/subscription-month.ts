@@ -34,7 +34,7 @@ export function hasPaidSubscription(enrollment: Enrollment, month = subscription
 }
 
 export function lastPaidSubscriptionMonth(enrollment: Enrollment): string {
-  return enrollment.paidMonths
+  return enrollment.paidMonths && Object.keys(enrollment.paidMonths).length > 0
     ? Object.keys(enrollment.paidMonths).sort().at(-1) ?? ''
     : enrollment.joinedAt ? subscriptionMonth(enrollment.joinedAt.toDate()) : '';
 }
