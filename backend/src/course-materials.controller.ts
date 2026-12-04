@@ -68,12 +68,37 @@ export class CourseOwnerGuard implements CanActivate {
       const month = cairoClock().date.slice(0, 7);
       const months = enrollment.get('paidMonths');
       const joined = enrollment.get('joinedAt')?.toDate();
-      const paid = months ? months[month] === true : joined && cairoClock(joined).date.startsWith(month + '-');
+      const hasRecordedMonths = months && Object.keys(months).length > 0;
+      const paid = hasRecordedMonths
+        ? months[month] === true
+        : joined && cairoClock(joined).date.startsWith(month + '-');
       if (enrollment.get('studentId') !== uid || enrollment.get('courseId') !== courseId ||
           enrollment.get('status') !== 'active' || !paid || !groupId ||
           enrollment.get('teacherId') !== course.get('teacherId')) {
         throw new ForbiddenException('ملفات الكورس متاحة باشتراك ساري.');
       }
+      req.teacherUid = course.get('teacherId');
+      req.studentGroup = groupId;
+      return true;
+    }
+
+    if (req.method === 'GET' && user.get('role') === 'assistant' && course.exists) {
+      const groupId = typeof req.query['groupId'] === 'string' ? req.query['groupId'] : '';
+      if (!/^[\w-]{1,128}$/.test(groupId)) {
+        throw new ForbiddenException('اختَر مجموعة معيّنة لعرض ملفاتها.');
+      }
+
+      const [assignment, group] = await db.getAll(
+        db.collection('assistantAssignments').doc(uid),
+        db.collection('Groups').doc(groupId),
+      );
+      const assignedGroups = assignment.get('groupIds');
+      if (!Array.isArray(assignedGroups) || !assignedGroups.includes(groupId) ||
+          group.get('courseId') !== courseId ||
+          group.get('teacherId') !== course.get('teacherId')) {
+        throw new ForbiddenException('المجموعة دي مش معيّنة لحسابك.');
+      }
+
       req.teacherUid = course.get('teacherId');
       req.studentGroup = groupId;
       return true;

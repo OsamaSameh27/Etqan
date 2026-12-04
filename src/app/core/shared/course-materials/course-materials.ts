@@ -19,6 +19,8 @@ interface Material {
 export class CourseMaterials implements OnDestroy {
   readonly courseId = input.required<string>();
   readonly teacher = input(false);
+  readonly assistant = input(false);
+  readonly groupId = input('');
   private readonly auth = inject(AuthServices);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -39,7 +41,10 @@ export class CourseMaterials implements OnDestroy {
   private async request(path: string, signal: AbortSignal, method = 'GET') {
     const user = await this.auth.getCurrentUser();
     if (!user) throw new Error('سجّل الدخول أولًا.');
-    const response = await fetch(BACKEND_BASE_URL + '/courses/' + encodeURIComponent(this.courseId()) + '/materials' + path, {
+    const groupQuery = this.assistant() && this.groupId()
+      ? '?groupId=' + encodeURIComponent(this.groupId())
+      : '';
+    const response = await fetch(BACKEND_BASE_URL + '/courses/' + encodeURIComponent(this.courseId()) + '/materials' + path + groupQuery, {
       method,
       headers: { Authorization: 'Bearer ' + await user.getIdToken() }, signal, cache: 'no-store',
     });

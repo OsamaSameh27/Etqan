@@ -5,10 +5,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DashboardShell } from '../../../layouts/dashboard-shell/dashboard-shell';
 import { Alerts } from '../../utils/alerts';
 import { AssistantApi, type GroupCalendar, type GroupCalendarView } from '../../services/assistant-api';
+import { CourseMaterials } from '../course-materials/course-materials';
 
 @Component({
   selector: 'app-group-calendar',
-  imports: [DashboardShell, FormsModule, NgTemplateOutlet, RouterLink],
+  imports: [DashboardShell, FormsModule, NgTemplateOutlet, RouterLink, CourseMaterials],
   templateUrl: './group-calendar.html',
   styleUrl: './group-calendar.scss',
 })

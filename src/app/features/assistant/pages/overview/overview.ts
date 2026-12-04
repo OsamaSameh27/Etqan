@@ -2,10 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AssistantApi, type AssistantGroup } from '../../../../core/services/assistant-api';
 import { DashboardShell } from '../../../../layouts/dashboard-shell/dashboard-shell';
+import { CourseMaterials } from '../../../../core/shared/course-materials/course-materials';
 
 @Component({
   selector: 'app-assistant-overview',
-  imports: [DashboardShell, RouterLink],
+  imports: [DashboardShell, RouterLink, CourseMaterials],
   templateUrl: './overview.html',
 })
 export class AssistantOverview {

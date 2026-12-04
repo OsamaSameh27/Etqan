@@ -20,11 +20,20 @@
         <article class="dashboard-panel lesson-panel">
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
             <strong>{{ group.name }}</strong>
-            <a class="dashboard-action dashboard-action--secondary"
-              [routerLink]="['/dashboard/assistant/groups', group.id, 'calendar']">
-              <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
-              مواعيد الحصص
-            </a>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <a class="dashboard-action dashboard-action--secondary"
+                [routerLink]="['/dashboard/assistant/groups', group.id, 'calendar']">
+                <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+                مواعيد الحصص
+              </a>
+              @if (group.courseId) {
+                <app-course-materials
+                  [courseId]="group.courseId"
+                  [groupId]="group.id"
+                  [assistant]="true"
+                />
+              }
+            </div>
           </div>
         </article>
       } @empty {

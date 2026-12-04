@@ -28,7 +28,7 @@ export function requestSubscriptionMonth(request: EnrollmentRequest): string {
 }
 
 export function hasPaidSubscription(enrollment: Enrollment, month = subscriptionMonth()): boolean {
-  return enrollment.paidMonths
+  return enrollment.paidMonths && Object.keys(enrollment.paidMonths).length > 0
     ? enrollment.paidMonths[month] === true
     : !!enrollment.joinedAt && subscriptionMonth(enrollment.joinedAt.toDate()) === month;
 }

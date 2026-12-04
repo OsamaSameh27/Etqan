@@ -5,6 +5,7 @@ import { BACKEND_BASE_URL } from './backend-url';
 export interface AssistantGroup {
   id: string;
   name: string;
+  courseId: string;
 }
 
 export interface AssistantAccount {
@@ -47,6 +48,7 @@ export interface GroupCalendar {
   time: string;
   firstDate: string | null;
   courseId: string;
+  canViewMaterials?: boolean;
   location: string;
   lessons: {
     date: string;

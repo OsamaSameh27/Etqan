@@ -263,7 +263,11 @@ export class AssistantsController {
     );
     return selected
       .filter((group) => group.get('teacherId') === assignment.teacherId)
-      .map((group) => ({ id: group.id, name: group.get('name') as string }));
+      .map((group) => ({
+        id: group.id,
+        name: group.get('name') as string,
+        courseId: String(group.get('courseId') ?? ''),
+      }));
   }
 
   @Get('me/today')
@@ -827,6 +831,7 @@ export class AssistantsController {
     if (assistantView) {
       this.requireAssignedGroup(groupId, assignment?.data() as Assignment | undefined, group);
     }
+    let studentCanViewMaterials = false;
     if (studentView) {
       const enrollment = typeof group.courseId === 'string'
         ? await enrollments.doc(`${uid}_${group.courseId}`).get()
@@ -837,6 +842,13 @@ export class AssistantsController {
       ) {
         throw new ForbiddenException('جدول الحصص متاح للطلاب اللي اتقبل اشتراكهم في المجموعة.');
       }
+      const currentMonth = cairoClock().date.slice(0, 7);
+      const paidMonths = enrollment.get('paidMonths');
+      const hasRecordedMonths = paidMonths && Object.keys(paidMonths).length > 0;
+      const joined = enrollment.get('joinedAt')?.toDate();
+      studentCanViewMaterials = hasRecordedMonths
+        ? paidMonths[currentMonth] === true
+        : Boolean(joined && cairoClock(joined).date.startsWith(currentMonth + '-'));
     }
 
     const today = cairoClock();
@@ -889,6 +901,7 @@ export class AssistantsController {
       today: today.date,
       name: String(group.name ?? ''),
       courseId: String(group.courseId ?? ''),
+      canViewMaterials: studentCanViewMaterials,
       location: String(group.location ?? ''),
       schedule: String(group.schedule ?? ''),
       time: String(group.time ?? ''),
